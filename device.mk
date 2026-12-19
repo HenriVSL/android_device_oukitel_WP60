@@ -25,6 +25,14 @@ PRODUCT_SOONG_NAMESPACES += \
 PRODUCT_SHIPPING_API_LEVEL := 31
 PRODUCT_EXTRA_VNDK_VERSIONS := 31
 
+# Android 17 framework compatibility contract for the preserved stock V14
+# vendor. The stock vendor/odm manifests declare 73 HIDL instances (MediaTek
+# HALs plus the extra android.hardware.radio@1.6 slots) that no AOSP framework
+# matrix lists; this file adds exactly those. Validated with checkvintf
+# --check-compat against the stock vendor + kernel config: COMPATIBLE.
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
+    $(DEVICE_PATH)/vintf/framework_compatibility_matrix.xml
+
 # The stock vendor still uses HIDL; the minimal product does not install the
 # legacy HIDL runtime services by itself (Armor 29 lesson).
 PRODUCT_PACKAGES += \
