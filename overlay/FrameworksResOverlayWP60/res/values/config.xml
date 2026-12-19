@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Oukitel WP60 framework overrides. The stock vendor overlays
+     (/vendor/overlay/FrameworkResOverlay*.apk) still apply underneath. -->
+<resources>
+    <!-- The WP60 has no notification LED (no LED node in the stock device tree). -->
+    <bool name="config_intrusiveNotificationLed">false</bool>
+</resources>

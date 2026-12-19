@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "FrameworksResOverlayWP60",
+    product_specific: true,
+}
