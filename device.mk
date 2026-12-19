@@ -1,0 +1,71 @@
+#
+# Oukitel WP60 (MediaTek MT6855)
+#
+# Everything here lands in system, system_ext or product: the vendor partition
+# is the stock V14 image (BoardConfig.mk), so vendor-side packages would never
+# reach the phone and are deliberately not listed.
+#
+
+DEVICE_PATH := device/oukitel/WP60
+
+# A/B
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
+
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+PRODUCT_BUILD_VENDOR_DLKM_IMAGE := true
+PRODUCT_BUILD_ODM_DLKM_IMAGE := true
+
+PRODUCT_SOONG_NAMESPACES += \
+    $(DEVICE_PATH)
+
+# Stock vendor: launched with the Android 12 vendor API (ro.board.first_api_level=31,
+# VNDK 31, VINTF target-level 6). The system must carry the VNDK v31 APEX
+# (com.android.vndk.v31) for the vendor's ELF dependencies.
+PRODUCT_SHIPPING_API_LEVEL := 31
+PRODUCT_EXTRA_VNDK_VERSIONS := 31
+
+# The stock vendor still uses HIDL; the minimal product does not install the
+# legacy HIDL runtime services by itself (Armor 29 lesson).
+PRODUCT_PACKAGES += \
+    hwservicemanager \
+    android.hidl.allocator@1.0-service \
+    android.hidl.memory@1.0-impl \
+    vndservicemanager
+
+# Hardware features the framework should advertise (the vendor's own
+# /vendor/etc/permissions list stays in place; these are system-side extras).
+PRODUCT_PACKAGES += \
+    android.hardware.telephony.ims.prebuilt.xml \
+    android.software.ipsec_tunnels.prebuilt.xml
+
+# IMS: VoLTE through the MediaTek in-modem IMS stack, with the community unified
+# MediaTek ImsService (ims/README.md; same setup as on the Armor 29).
+PRODUCT_PACKAGES += \
+    MtkImsServiceWP60 \
+    ImsFrameworkOverlayWP60 \
+    ImsPhoneOverlayWP60 \
+    ImsCarrierConfigOverlayWP60
+
+# Without the stock MediaTek IMS framework the RIL's dynamic IMS switch keeps
+# VoNR off (Armor 29 lesson); let Android's per-SIM switches drive the modem.
+PRODUCT_PRODUCT_PROPERTIES += \
+    persist.vendor.mtk_dynamic_ims_switch=0
+
+# FM radio: RevampedFMRadio on the stock fmradio_drv_mt6631_6635 driver.
+# The JNI library does not recognise the stock chip id "mt6631_6635", so the
+# chip is pinned through ro.fm.chip (to be verified on hardware).
+PRODUCT_PACKAGES += \
+    RevampedFMRadio
+
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    ro.fm.chip=0x6631
+
+# Overlays
+PRODUCT_PACKAGES += \
+    FrameworksResOverlayWP60
+
+# Silence mtk_storageproxyd's endless Trustonic retries (stock vendor sets both
+# Trustonic and TrustKernel; only TrustKernel exists). Armor 29 lesson.
+PRODUCT_PRODUCT_PROPERTIES += \
+    log.tag.mtk_storageproxyd=SILENT

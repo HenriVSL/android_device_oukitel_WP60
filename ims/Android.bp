@@ -1,0 +1,55 @@
+//
+// IMS (VoLTE / VoNR) for Ulefone WP60.
+//
+// The stock MediaTek ImsService (com.mediatek.ims, Android 15) needs the
+// mediatek-* boot jars, which this AOSP system does not ship. Instead this uses
+// the community "unified" MediaTek ImsService (xiaomi-mediatek-devs/
+// android_vendor_mediatek_ims, versionCode 33), which only needs AOSP telephony,
+// plus a classes2.dex holding a no-op TelephonyMetrics (removed in Android 17).
+// See README.md for provenance and how prebuilt/ImsService.apk is reproduced.
+//
+
+android_app_import {
+    name: "MtkImsServiceWP60",
+    apk: "prebuilt/ImsService.apk",
+    // Shares android.uid.phone with TeleService, so it must carry the build's
+    // own platform key: release-key builds re-sign it here. The prebuilt's
+    // AOSP test-key signature (stub/build-imsservice.sh) would not match.
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    // Same package (com.mediatek.ims) as the stock blob listed by the vendor makefile.
+    overrides: ["ImsService"],
+    required: ["privapp-permissions-com.mediatek.ims.xml"],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-com.mediatek.ims.xml",
+    src: "permissions/privapp-permissions-com.mediatek.ims.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "ImsFrameworkOverlayWP60",
+    resource_dirs: ["overlays/framework/res"],
+    manifest: "overlays/framework/AndroidManifest.xml",
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "ImsPhoneOverlayWP60",
+    resource_dirs: ["overlays/phone/res"],
+    manifest: "overlays/phone/AndroidManifest.xml",
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "ImsCarrierConfigOverlayWP60",
+    resource_dirs: ["overlays/carrierconfig/res"],
+    manifest: "overlays/carrierconfig/AndroidManifest.xml",
+    product_specific: true,
+}

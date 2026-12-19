@@ -1,0 +1,8 @@
+# MediaTek IMS services registered by com.mediatek.ims (ims/). Same labels as the
+# stock system_ext; without "mwis"/"wfo" the service crashes on "SELinux denied
+# for service" (Armor 29 lesson).
+imsa          u:object_r:radio_service:s0
+mtkIms        u:object_r:radio_service:s0
+GbaService    u:object_r:radio_service:s0
+mwis          u:object_r:radio_service:s0
+wfo           u:object_r:radio_service:s0
