@@ -24,7 +24,9 @@ SIMG2IMG=$(tool simg2img); LPDUMP=$(tool lpdump); UNPACK=$(tool unpack_bootimg)
 [ -d "$HB/../lib64" ] && export LD_LIBRARY_PATH="$HB/../lib64:$HB/lib64:${LD_LIBRARY_PATH:-}"
 
 OUT="$TOP/vendor/oukitel/WP60/factory"
-T=$(mktemp -d -p "$TOP/out" wp60-factory.XXXX 2>/dev/null || mktemp -d)
+# Temporary files go under out/: the raw super is 12 GiB (sparse), too big for a tmpfs /tmp.
+mkdir -p "$TOP/out"
+T=$(mktemp -d -p "$TOP/out" wp60-factory.XXXX)
 trap 'rm -rf "$T"' EXIT
 mkdir -p "$OUT/dtb" "$OUT/vintf"
 
