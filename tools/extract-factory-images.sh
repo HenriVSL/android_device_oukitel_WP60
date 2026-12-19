@@ -50,7 +50,7 @@ cp "$T/vboot/dtb" "$OUT/dtb/mt6855.dtb"
 cp "$T/dtbo.img" "$OUT/dtbo.img"
 
 # Stock vendor VINTF manifest, read out of the vendor image without mounting it.
-DEBUGFS=$(tool debugfs) || true
+DEBUGFS=$(tool debugfs_static || tool debugfs) || true
 if [ -n "${DEBUGFS:-}" ]; then
   "$DEBUGFS" -R "dump /etc/vintf/manifest.xml $OUT/vintf/manifest.xml" "$OUT/vendor.img" >/dev/null 2>&1
 else
