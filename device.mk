@@ -63,7 +63,8 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
 
 # Overlays
 PRODUCT_PACKAGES += \
-    FrameworksResOverlayWP60
+    FrameworksResOverlayWP60 \
+    SettingsOverlayWP60
 
 # Silence mtk_storageproxyd's endless Trustonic retries (stock vendor sets both
 # Trustonic and TrustKernel; only TrustKernel exists). Armor 29 lesson.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The stock vendor overlay (MtkSettingsResOverlay) points this at Google's
+         com.google.android.cellbroadcastreceiver, which this ROM does not ship.
+         Product overlays take precedence over vendor ones: restore the AOSP
+         module so Settings > Emergency alerts opens. -->
+    <string name="config_cell_broadcast_receiver_package" translatable="false">com.android.cellbroadcastreceiver.module</string>
+</resources>
