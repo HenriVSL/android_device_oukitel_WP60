@@ -1,0 +1,8 @@
+//
+// Aperture overlay for the Oukitel WP60: offer the two extra rear cameras.
+//
+
+runtime_resource_overlay {
+    name: "ApertureOverlayWP60",
+    product_specific: true,
+}

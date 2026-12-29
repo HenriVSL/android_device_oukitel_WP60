@@ -71,6 +71,7 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
 
 # Overlays
 PRODUCT_PACKAGES += \
+    ApertureOverlayWP60 \
     FrameworksResOverlayWP60 \
     SettingsOverlayWP60
 

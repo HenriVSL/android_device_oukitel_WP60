@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Offer the extra rear cameras: 2 (1600x1200, fixed focus) and
+         3 (3264x2448, autofocus). 0 (main, 4000x3000) and 1 (front, 3264x2448)
+         are always shown. The HAL has all four as standalone,
+         BACKWARD_COMPATIBLE, non-logical camera devices. -->
+    <bool name="config_enableAuxCameras">true</bool>
+</resources>
