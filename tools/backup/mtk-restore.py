@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Write partitions back over USB when fastboot is not reachable. See RESTORE.md.
 
-  MTKCLIENT=<dir> mtk-restore.py <DA_BR.bin> <preloader .bin> <partition>=<file> ...
+  MTKCLIENT=<dir> mtk-restore.py <DA_BR.bin> <preloader .bin> <partition>=<file>
 
+One partition per connection: mtkclient hangs after the loader confirms a write.
 Vendor loader unmodified, like mtk-readonly.py. Erasing, lock state, the partition
 table and the preloader are blocked. Per-phone partitions need OWN_BACKUP=yes."""
 import glob, os, runpy, sys
@@ -12,7 +13,7 @@ IMAGES = {p + s for s in ("_a", "_b") for p in (
     "boot vendor_boot init_boot dtbo tee").split()} | {"logo", "super", "misc"}
 
 def main():
-    if len(sys.argv) < 4:
+    if len(sys.argv) != 4:
         sys.exit(__doc__)
     M = os.environ.get("MTKCLIENT", "")
     if not os.path.isfile(M + "/mtk.py"):
@@ -44,7 +45,6 @@ def main():
     from mtkclient.Library.DA.xmlflash.xml_lib import DAXML
     from mtkclient.Library.DA.mtk_daloader import DAloader
     sizes = {f: os.path.getsize(f) for _, f in todo}
-    ok = []
 
     def blocked(*a, **k):
         raise RuntimeError("blocked by mtk-restore.py")
@@ -57,10 +57,18 @@ def main():
     def writeflash(self, addr, length, filename, *a, **k):
         if filename not in sizes or sizes[filename] > length:
             raise RuntimeError(f"unexpected or oversized write: {filename}")
-        r = write(self, addr, length, filename, *a, **k)
-        if r:
-            ok.append(filename)
-        return r
+        answer = DAXML.get_command_result
+
+        def watch(self):
+            cmd, result = answer(self)
+            if cmd == "CMD:END":   # the loader's verdict; mtkclient would hang after this
+                good = result == "OK"
+                print("WRITTEN. Reconnect, read it back and compare before starting the phone." if good
+                      else f"REFUSED by the phone: {result}. Is the bootloader unlocked?", flush=True)
+                os._exit(0 if good else 1)
+            return cmd, result
+        DAXML.get_command_result = watch
+        return write(self, addr, length, filename, *a, **k)
 
     def stock_da(self):
         self.mtk.config.stock = True
@@ -74,7 +82,6 @@ def main():
         runpy.run_path(sys.argv[0], run_name="__main__")
     except SystemExit:
         pass
-    print(f"{len(ok)} of {len(todo)} writes accepted. Read them back and compare before booting.")
-    sys.exit(len(ok) != len(todo))
+    sys.exit("NOT CONFIRMED: the phone never answered the write. Read the partition back to see its state")
 
 main()

@@ -1,11 +1,9 @@
 # Restoring the WP60
 
-**Status 2026-12-29: writing over USB (C) was refused on the locked phone.** Reading worked, but
-Oukitel's loader turned down a write of the unchanged `logo` before any data was sent. The loader
-checks the bootloader lock, so this is probably why; retry once unlocked. **Until C has worked
-once, don't count on it.** Nothing else here has been tried on this phone. The commands come from the V13 stock pack, the
-strings in the V13 bootloader, mtkclient's source, and restores done on a different MediaTek
-phone. Update this file after the first real use.
+**Status 2026-12-29:** reading and writing over USB (C) work on the WP60 once the bootloader is
+**unlocked**; tested by writing `logo` over itself and reading it back. While the phone was locked,
+the loader refused the same write. The other ways (A, B, D, E) have not been tried on this phone:
+they come from the V13 stock pack, the bootloader's own strings, and a different MediaTek phone.
 
 ## Never
 
@@ -68,18 +66,19 @@ Then do a factory reset (A) and restart. The first start can take several minute
 
 ## C. USB download mode
 
-This needs no working Android or bootloader, but probably an unlocked one (see the top). It works like the backup, but writes.
+This needs no working Android or bootloader, but the bootloader must be unlocked.
+It works like the backup, but writes one partition per connection.
 
     export MTKCLIENT=~/mtkclient
     ./mtk-restore.py DA_BR.bin preloader_g3355vmq_v1_gj_yj_s168_qd_v.bin \
-        boot_a=~/wp60-backup/boot_a.bin vbmeta_a=~/wp60-backup/vbmeta_a.bin
+        boot_a=~/wp60-backup/boot_a.bin
 
 1. Write only what is broken. The script lists what it will overwrite and waits for `RESTORE`.
    It refuses `seccfg`, the partition table and the preloader.
 2. Phone off, hold **Volume Up + Volume Down**, plug in, let go after 5 seconds.
-3. Don't touch the cable until it exits.
-4. Unplug, wait a few seconds (the phone shuts down), and connect again the same way. Read the partitions back and
-   compare them before starting the phone:
+3. Don't touch the cable until it says `WRITTEN`. `REFUSED` means nothing was written.
+4. Repeat for each partition: unplug, wait a few seconds (the phone shuts down), connect again the
+   same way. Then read them back and compare, before starting the phone:
 
        python3 mtk-readonly.py r boot_a,vbmeta_a /tmp/boot_a.bin,/tmp/vbmeta_a.bin \
            --loader DA_BR.bin --preloader preloader_g3355vmq_v1_gj_yj_s168_qd_v.bin
@@ -105,10 +104,9 @@ Writing `userdata` wipes the phone.
 Only when the IMEI or calibration is really lost, and only from a backup of **the same phone**.
 First back up the damaged state to a new folder.
 
-    OWN_BACKUP=yes ./mtk-restore.py DA_BR.bin preloader_....bin \
-        nvram=~/wp60-backup/nvram.bin nvdata=~/wp60-backup/nvdata.bin nvcfg=~/wp60-backup/nvcfg.bin
+    OWN_BACKUP=yes ./mtk-restore.py DA_BR.bin preloader_....bin nvram=~/wp60-backup/nvram.bin
 
-Start with these three. Add `protect1`, `protect2`, `proinfo` or `persist` only if something is
+Do the same for `nvdata` and `nvcfg`, and start with these three. Add `protect1`, `protect2`, `proinfo` or `persist` only if something is
 still missing.
 
 ## Afterwards
