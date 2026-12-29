@@ -1,5 +1,5 @@
 From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
-Subject: [PATCH] Aperture: photo size limit, size button and lens labels
+Subject: [PATCH] Aperture: photo size limit, lens labels, white balance button
 
 The WP60 HAL lists 12000x9000 as a regular size of its 108 MP sensor, so
 photos skip pixel binning and are noisy.
@@ -8,12 +8,31 @@ photos skip pixel binning and are noisy.
 - A button in the top bar switches between that size and the full one.
 - config_lensLabels shows a label instead of the zoom ratio on lens
   buttons, for macro and night vision cameras.
+- A white balance button cycles auto, lamp, fluorescent, sun and cloudy (the
+  modes the camera supports). Not remembered across app starts. The WP60's
+  auto white balance leaves photos in warm light clearly yellow.
 ---
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index 5d3c6fa..c290c50 100644
+index 5d3c6fa..555a14e 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-@@ -141,6 +141,7 @@ import java.io.ByteArrayInputStream
+@@ -95,6 +95,7 @@ import org.lineageos.aperture.ext.setNoiseReductionMode
+ import org.lineageos.aperture.ext.setPadding
+ import org.lineageos.aperture.ext.setShadingMode
+ import org.lineageos.aperture.ext.setVideoStabilizationMode
++import org.lineageos.aperture.ext.setWhiteBalanceMode
+ import org.lineageos.aperture.ext.slide
+ import org.lineageos.aperture.ext.slideDown
+ import org.lineageos.aperture.ext.smoothRotate
+@@ -120,6 +121,7 @@ import org.lineageos.aperture.models.TimerMode
+ import org.lineageos.aperture.models.VideoDynamicRange
+ import org.lineageos.aperture.models.VideoMirrorMode
+ import org.lineageos.aperture.models.VideoStabilizationMode
++import org.lineageos.aperture.models.WhiteBalanceMode
+ import org.lineageos.aperture.ui.dialogs.LocationPermissionsDialog
+ import org.lineageos.aperture.ui.dialogs.QrBottomSheetDialog
+ import org.lineageos.aperture.ui.views.CameraModeSelectorLayout
+@@ -141,6 +143,7 @@ import java.io.ByteArrayInputStream
  import java.io.FileNotFoundException
  import java.io.InputStream
  import kotlin.math.abs
@@ -21,7 +40,7 @@ index 5d3c6fa..c290c50 100644
  import kotlin.reflect.safeCast
  import androidx.camera.core.CameraState as CameraXCameraState
  
-@@ -151,6 +152,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -151,6 +154,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
      // Views
      private val aspectRatioButton by lazy { findViewById<Button>(R.id.aspectRatioButton) }
@@ -29,7 +48,15 @@ index 5d3c6fa..c290c50 100644
      private val cameraModeSelectorLayout by lazy { findViewById<CameraModeSelectorLayout>(R.id.cameraModeSelectorLayout) }
      private val capturePreviewLayout by lazy { findViewById<CapturePreviewLayout>(R.id.capturePreviewLayout) }
      private val countDownView by lazy { findViewById<CountDownView>(R.id.countDownView) }
-@@ -431,6 +433,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -162,6 +166,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+     private val galleryButtonIconImageView by lazy { findViewById<ImageView>(R.id.galleryButtonIconImageView) }
+     private val galleryButtonPreviewImageView by lazy { findViewById<ImageView>(R.id.galleryButtonPreviewImageView) }
+     private val googleLensButton by lazy { findViewById<ImageButton>(R.id.googleLensButton) }
++    private val whiteBalanceButton by lazy { findViewById<Button>(R.id.whiteBalanceButton) }
+     private val gridButton by lazy { findViewById<Button>(R.id.gridButton) }
+     private val gridView by lazy { findViewById<GridView>(R.id.gridView) }
+     private val islandView by lazy { findViewById<IslandView>(R.id.islandView) }
+@@ -431,10 +436,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
          // Set secondary top bar button callbacks
          aspectRatioButton.setOnClickListener { viewModel.cyclePhotoAspectRatio() }
@@ -37,7 +64,12 @@ index 5d3c6fa..c290c50 100644
          videoQualityButton.setOnClickListener { viewModel.cycleVideoQuality() }
          videoFrameRateButton.setOnClickListener { viewModel.cycleVideoFrameRate() }
          videoDynamicRangeButton.setOnClickListener { viewModel.cycleVideoDynamicRange() }
-@@ -712,6 +715,26 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         effectButton.setOnClickListener { viewModel.cycleExtensionMode() }
++        whiteBalanceButton.setOnClickListener { viewModel.cycleWhiteBalanceMode() }
+         gridButton.setOnClickListener { viewModel.cycleGridMode() }
+         timerButton.setOnClickListener { viewModel.toggleTimerMode() }
+         micButton.setOnClickListener { viewModel.toggleVideoMicrophoneEnabled() }
+@@ -712,6 +719,26 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              }
          }
  
@@ -64,7 +96,7 @@ index 5d3c6fa..c290c50 100644
          launch {
              viewModel.cameraMode.collectLatest { cameraMode ->
                  // Hide secondary top bar
-@@ -767,6 +790,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -767,6 +794,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      lensSelectorLayout.setCamera(
                          it,
                          availableCameras,
@@ -72,7 +104,7 @@ index 5d3c6fa..c290c50 100644
                      )
                  }
              }
-@@ -874,6 +898,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -874,6 +902,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  // Update secondary bar buttons
                  timerButton.isEnabled = cameraState == CameraState.IDLE
                  aspectRatioButton.isEnabled = cameraState == CameraState.IDLE
@@ -80,7 +112,43 @@ index 5d3c6fa..c290c50 100644
                  effectButton.isEnabled = cameraState == CameraState.IDLE
                  settingsButton.isEnabled = cameraState == CameraState.IDLE
  
-@@ -1550,6 +1575,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -991,6 +1020,35 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             }
+         }
+ 
++        launch {
++            viewModel.camera.collectLatest { camera ->
++                // Update secondary bar buttons
++                whiteBalanceButton.isVisible = camera.supportedWhiteBalanceModes.size > 1
++            }
++        }
++
++        launch {
++            viewModel.whiteBalanceMode.collectLatest { whiteBalanceMode ->
++                // Update secondary bar buttons
++                whiteBalanceButton.setText(
++                    when (whiteBalanceMode) {
++                        WhiteBalanceMode.AUTO -> R.string.white_balance_auto
++                        WhiteBalanceMode.INCANDESCENT -> R.string.white_balance_incandescent
++                        WhiteBalanceMode.FLUORESCENT -> R.string.white_balance_fluorescent
++                        WhiteBalanceMode.DAYLIGHT -> R.string.white_balance_daylight
++                        WhiteBalanceMode.CLOUDY -> R.string.white_balance_cloudy
++                    }
++                )
++
++                // Apply it to the running camera, no need to bind it again
++                viewModel.cameraController.camera2CameraControl?.addCaptureRequestOptions(
++                    CaptureRequestOptions.Builder()
++                        .setWhiteBalanceMode(whiteBalanceMode)
++                        .build()
++                )
++            }
++        }
++
+         launch {
+             viewModel.gridMode.collectLatest { gridMode ->
+                 gridView.mode = gridMode
+@@ -1550,6 +1608,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                                  ResolutionSelector.PREFER_CAPTURE_RATE_OVER_HIGHER_RESOLUTION
                              }
                          )
@@ -99,8 +167,48 @@ index 5d3c6fa..c290c50 100644
                          .build()
  
                  CameraController.IMAGE_CAPTURE
+@@ -1664,6 +1734,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 .setEdgeMode(camera2Options.edgeMode)
+                 .setNoiseReductionMode(camera2Options.noiseReductionMode)
+                 .setShadingMode(camera2Options.shadingMode)
++                .setWhiteBalanceMode(
++                    viewModel.whiteBalanceMode.value.takeIf {
++                        it != WhiteBalanceMode.AUTO &&
++                                it in cameraConfiguration.camera.supportedWhiteBalanceModes
++                    }
++                )
+                 .setColorCorrectionAberrationMode(camera2Options.colorCorrectionAberrationMode)
+                 .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
+                 .setHotPixelMode(camera2Options.hotPixelMode)
+diff --git a/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt b/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
+index 4cff361..68fe52a 100644
+--- a/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
++++ b/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
+@@ -18,6 +18,7 @@ import org.lineageos.aperture.models.HotPixelMode
+ import org.lineageos.aperture.models.NoiseReductionMode
+ import org.lineageos.aperture.models.ShadingMode
+ import org.lineageos.aperture.models.VideoStabilizationMode
++import org.lineageos.aperture.models.WhiteBalanceMode
+ 
+ @androidx.camera.camera2.interop.ExperimentalCamera2Interop
+ fun <ValueT> CaptureRequestOptions.Builder.setOrClearCaptureRequestOption(
+@@ -83,6 +84,14 @@ fun CaptureRequestOptions.Builder.setNoiseReductionMode(
+     }
+ )
+ 
++@androidx.camera.camera2.interop.ExperimentalCamera2Interop
++fun CaptureRequestOptions.Builder.setWhiteBalanceMode(
++    whiteBalanceMode: WhiteBalanceMode?
++) = setOrClearCaptureRequestOption(
++    CaptureRequest.CONTROL_AWB_MODE,
++    whiteBalanceMode?.awbMode
++)
++
+ @androidx.camera.camera2.interop.ExperimentalCamera2Interop
+ fun CaptureRequestOptions.Builder.setShadingMode(
+     shadingMode: ShadingMode?
 diff --git a/app/src/main/java/org/lineageos/aperture/models/Camera.kt b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
-index 0847e6f..7ac4db5 100644
+index 0847e6f..5219adc 100644
 --- a/app/src/main/java/org/lineageos/aperture/models/Camera.kt
 +++ b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
 @@ -5,6 +5,7 @@
@@ -111,7 +219,7 @@ index 0847e6f..7ac4db5 100644
  import android.hardware.camera2.CameraCharacteristics
  import android.hardware.camera2.CameraMetadata
  import android.os.Build
-@@ -84,6 +85,16 @@ class Camera private constructor(
+@@ -84,6 +85,25 @@ class Camera private constructor(
          }
      }
  
@@ -124,6 +232,15 @@ index 0847e6f..7ac4db5 100644
 +        it.getOutputSizes(ImageFormat.JPEG).orEmpty().toList() +
 +                it.getHighResolutionOutputSizes(ImageFormat.JPEG).orEmpty()
 +    }.orEmpty().maxOfOrNull { it.width.toLong() * it.height } ?: 0L
++
++    /**
++     * The [WhiteBalanceMode]s this camera supports.
++     */
++    val supportedWhiteBalanceModes = camera2CameraInfo.getCameraCharacteristic(
++        CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES
++    ).let { modes ->
++        WhiteBalanceMode.entries.filter { modes?.contains(it.awbMode) == true }
++    }
 +
      private val supportedVideoFrameRates = cameraInfo.supportedFrameRateRanges.mapNotNull {
          FrameRate.fromRange(it.toClosedRange())
@@ -158,6 +275,33 @@ index f9eb1be..ef8d310 100644
          val photoOutputFormat: PhotoOutputFormat,
      ) : CameraConfiguration {
          override val cameraMode = CameraMode.PHOTO
+diff --git a/app/src/main/java/org/lineageos/aperture/models/WhiteBalanceMode.kt b/app/src/main/java/org/lineageos/aperture/models/WhiteBalanceMode.kt
+new file mode 100644
+index 0000000..30f926d
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/aperture/models/WhiteBalanceMode.kt
+@@ -0,0 +1,21 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.aperture.models
++
++import android.hardware.camera2.CameraMetadata
++
++/**
++ * White balance mode.
++ *
++ * @param awbMode The `CameraMetadata.CONTROL_AWB_MODE_*` value
++ */
++enum class WhiteBalanceMode(val awbMode: Int) {
++    AUTO(CameraMetadata.CONTROL_AWB_MODE_AUTO),
++    INCANDESCENT(CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT),
++    FLUORESCENT(CameraMetadata.CONTROL_AWB_MODE_FLUORESCENT),
++    DAYLIGHT(CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT),
++    CLOUDY(CameraMetadata.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT),
++}
 diff --git a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt b/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
 index 78d39a2..36d64ce 100644
 --- a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
@@ -271,10 +415,49 @@ index c15c0b3..715bd7e 100644
          } else {
              formattedZoomRatio
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index 01d2461..7667696 100644
+index 01d2461..c18fd20 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-@@ -1418,6 +1418,22 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -88,6 +88,7 @@ import org.lineageos.aperture.models.Rotation
+ import org.lineageos.aperture.models.ShadingMode
+ import org.lineageos.aperture.models.ThermalStatus
+ import org.lineageos.aperture.models.TimerMode
++import org.lineageos.aperture.models.WhiteBalanceMode
+ import org.lineageos.aperture.qr.QrImageAnalyzer
+ import org.lineageos.aperture.repositories.CameraRepository
+ import org.lineageos.aperture.utils.CameraSoundsUtils
+@@ -414,6 +415,12 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+             initialValue = false
+         )
+ 
++    /**
++     * White balance mode. Deliberately not remembered: a wrong fixed white
++     * balance is easy to forget about.
++     */
++    val whiteBalanceMode = MutableStateFlow(WhiteBalanceMode.AUTO)
++
+     /**
+      * Grid mode.
+      */
+@@ -1365,6 +1372,17 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+         preferencesRepository.forceTorchHelpShown.value = forceTorchHelpShown
+     }
+ 
++    /**
++     * Cycle to the next white balance mode the current camera supports.
++     */
++    fun cycleWhiteBalanceMode() {
++        val camera = _cameraConfiguration.value?.camera ?: return
++
++        camera.supportedWhiteBalanceModes.next(whiteBalanceMode.value)?.let {
++            whiteBalanceMode.value = it
++        }
++    }
++
+     /**
+      * Cycle to the next grid mode.
+      */
+@@ -1418,6 +1436,22 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
              )
          }
  
@@ -297,7 +480,7 @@ index 01d2461..7667696 100644
      /**
       * Cycle the video quality.
       */
-@@ -1691,6 +1707,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1691,6 +1725,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                  photoCaptureMode = photoCaptureMode,
                  photoAspectRatio = preferencesRepository.photoAspectRatio.value,
                  enableHighResolution = overlaysRepository.enableHighResolution,
@@ -305,8 +488,29 @@ index 01d2461..7667696 100644
                  photoOutputFormat = photoOutputFormat,
              )
          }
+diff --git a/app/src/main/res/drawable/ic_white_balance.xml b/app/src/main/res/drawable/ic_white_balance.xml
+new file mode 100644
+index 0000000..23dde7b
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_white_balance.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Material Design Authors / Google LLC
++     SPDX-License-Identifier: Apache-2.0
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:tint="#000000"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M6.76,4.84l-1.8,-1.79 -1.41,1.41 1.79,1.79 1.42,-1.41zM4,10.5L1,10.5v2h3v-2zM13,0.55h-2L11,3.5h2L13,0.55zM20.45,4.46l-1.41,-1.41 -1.79,1.79 1.41,1.41 1.79,-1.79zM17.24,18.16l1.79,1.8 1.41,-1.41 -1.8,-1.79 -1.4,1.4zM20,10.5v2h3v-2h-3zM12,5.5c-3.31,0 -6,2.69 -6,6s2.69,6 6,6 6,-2.69 6,-6 -2.69,-6 -6,-6zM11,22.45h2L13,19.5h-2v2.95zM3.55,18.54l1.41,1.41 1.79,-1.8 -1.41,-1.41 -1.79,1.8z" />
++</vector>
 diff --git a/app/src/main/res/layout/activity_camera.xml b/app/src/main/res/layout/activity_camera.xml
-index d5f291f..be65ed0 100644
+index d5f291f..6203fcd 100644
 --- a/app/src/main/res/layout/activity_camera.xml
 +++ b/app/src/main/res/layout/activity_camera.xml
 @@ -148,6 +148,12 @@
@@ -321,6 +525,20 @@ index d5f291f..be65ed0 100644
 +
              <Button
                  android:id="@+id/effectButton"
+                 style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
+@@ -186,6 +192,13 @@
+                 android:drawableTop="@drawable/ic_timer_off"
+                 android:text="@string/timer_off" />
+ 
++            <Button
++                android:id="@+id/whiteBalanceButton"
++                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
++                android:drawableTop="@drawable/ic_white_balance"
++                android:text="@string/white_balance_auto"
++                android:visibility="gone" />
++
+             <Button
+                 android:id="@+id/gridButton"
                  style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
 diff --git a/app/src/main/res/values/config.xml b/app/src/main/res/values/config.xml
 index 72cd4c7..903d096 100644
@@ -350,7 +568,7 @@ index 72cd4c7..903d096 100644
 +    </string-array>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index b4997eb..c1e62c8 100644
+index b4997eb..dc4bc25 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -27,6 +27,7 @@
@@ -361,3 +579,16 @@ index b4997eb..c1e62c8 100644
  
      <string name="video_quality_sd" translatable="false">480p</string>
      <string name="video_quality_hd" translatable="false">720p</string>
+@@ -44,6 +45,12 @@
+     <string name="effect_face_retouch">FACE RETOUCH</string>
+     <string name="effect_auto">AUTO</string>
+ 
++    <string name="white_balance_auto">WB AUTO</string>
++    <string name="white_balance_incandescent">WB LAMP</string>
++    <string name="white_balance_fluorescent">WB FLUOR.</string>
++    <string name="white_balance_daylight">WB SUN</string>
++    <string name="white_balance_cloudy">WB CLOUDY</string>
++
+     <string name="grid_off">GRID OFF</string>
+     <string name="grid_on_3">GRID 3x3</string>
+     <string name="grid_on_4">GRID 4x4</string>

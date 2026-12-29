@@ -1,0 +1,20 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] soong: allow a lower GOGC for soong_build
+
+SOONG_BUILD_GOGC=50 lets a full analysis fit in 27 GB RAM + 40 GB swap.
+---
+diff --git a/ui/build/soong.go b/ui/build/soong.go
+index 4521b4a..81249ea 100644
+--- a/ui/build/soong.go
++++ b/ui/build/soong.go
+@@ -215,6 +215,10 @@ func (pb PrimaryBuilderFactory) primaryBuilderInvocation(config Config) bootstra
+ 
+ 	commonArgs = append(commonArgs, "-l", filepath.Join(pb.config.FileListDir(), "Android.bp.list"))
+ 	invocationEnv := make(map[string]string)
++	// LieppOS: collect garbage earlier, so a full analysis fits in less memory.
++	if gogc, ok := config.Environment().Get("SOONG_BUILD_GOGC"); ok {
++		invocationEnv["GOGC"] = gogc
++	}
+ 	if pb.debugPort != "" {
+ 		//debug mode
+ 		commonArgs = append(commonArgs, "--delve_listen", pb.debugPort,

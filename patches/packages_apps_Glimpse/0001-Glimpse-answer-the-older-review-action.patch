@@ -1,0 +1,44 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] Glimpse: answer com.android.camera.action.REVIEW
+
+The older name of MediaStore.ACTION_REVIEW, still used by some cameras (GCam
+ports without Google Photos).
+---
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index ba3fd18..e6df4fe 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -54,6 +54,8 @@
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW" />
+                 <action android:name="android.provider.action.REVIEW" />
++                <!-- Older name of the same action, still used by some cameras -->
++                <action android:name="com.android.camera.action.REVIEW" />
+                 <action android:name="android.provider.action.REVIEW_SECURE" />
+ 
+                 <category android:name="android.intent.category.DEFAULT" />
+diff --git a/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt b/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt
+index b529e14..8cb519a 100644
+--- a/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt
++++ b/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt
+@@ -178,7 +178,8 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
+ 
+                 Intent.ACTION_VIEW -> ParsedIntent.ViewIntent(mediaItems.filterIsInstance<Media>())
+ 
+-                MediaStore.ACTION_REVIEW -> ParsedIntent.ReviewIntent(
++                MediaStore.ACTION_REVIEW,
++                ACTION_REVIEW_LEGACY -> ParsedIntent.ReviewIntent(
+                     AlbumViewModel.AlbumRequest(
+                         intent.extras?.getSerializable(
+                             ViewActivity.EXTRA_ALBUM_TYPE, AlbumType::class
+@@ -459,5 +460,10 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
+ 
+     companion object {
+         private val LOG_TAG = IntentsViewModel::class.simpleName!!
++
++        /**
++         * Older name of [MediaStore.ACTION_REVIEW], still used by some cameras.
++         */
++        private const val ACTION_REVIEW_LEGACY = "com.android.camera.action.REVIEW"
+     }
+ }
