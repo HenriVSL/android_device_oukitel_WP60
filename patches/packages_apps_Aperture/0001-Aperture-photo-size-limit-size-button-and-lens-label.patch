@@ -1,0 +1,363 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] Aperture: photo size limit, size button and lens labels
+
+The WP60 HAL lists 12000x9000 as a regular size of its 108 MP sensor, so
+photos skip pixel binning and are noisy.
+
+- config_maxPhotoResolutions limits the photo size for each camera ID.
+- A button in the top bar switches between that size and the full one.
+- config_lensLabels shows a label instead of the zoom ratio on lens
+  buttons, for macro and night vision cameras.
+---
+diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+index 5d3c6fa..c290c50 100644
+--- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
++++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+@@ -141,6 +141,7 @@ import java.io.ByteArrayInputStream
+ import java.io.FileNotFoundException
+ import java.io.InputStream
+ import kotlin.math.abs
++import kotlin.math.roundToInt
+ import kotlin.reflect.safeCast
+ import androidx.camera.core.CameraState as CameraXCameraState
+ 
+@@ -151,6 +152,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+ 
+     // Views
+     private val aspectRatioButton by lazy { findViewById<Button>(R.id.aspectRatioButton) }
++    private val photoResolutionButton by lazy { findViewById<Button>(R.id.photoResolutionButton) }
+     private val cameraModeSelectorLayout by lazy { findViewById<CameraModeSelectorLayout>(R.id.cameraModeSelectorLayout) }
+     private val capturePreviewLayout by lazy { findViewById<CapturePreviewLayout>(R.id.capturePreviewLayout) }
+     private val countDownView by lazy { findViewById<CountDownView>(R.id.countDownView) }
+@@ -431,6 +433,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+ 
+         // Set secondary top bar button callbacks
+         aspectRatioButton.setOnClickListener { viewModel.cyclePhotoAspectRatio() }
++        photoResolutionButton.setOnClickListener { viewModel.togglePhotoResolution() }
+         videoQualityButton.setOnClickListener { viewModel.cycleVideoQuality() }
+         videoFrameRateButton.setOnClickListener { viewModel.cycleVideoFrameRate() }
+         videoDynamicRangeButton.setOnClickListener { viewModel.cycleVideoDynamicRange() }
+@@ -712,6 +715,26 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             }
+         }
+ 
++        launch {
++            viewModel.cameraConfiguration.collectLatest { cameraConfiguration ->
++                // Update secondary bar buttons
++                val photo = cameraConfiguration as? CameraConfiguration.Photo
++                val limitedPixels = photo?.maxPhotoResolution?.let {
++                    it.width.toLong() * it.height
++                }
++                val fullPixels = photo?.camera?.maxPhotoPixels ?: 0L
++
++                photoResolutionButton.isVisible =
++                    limitedPixels != null && fullPixels > limitedPixels
++                if (photo != null && limitedPixels != null) {
++                    val pixels = if (photo.useFullPhotoResolution) fullPixels else limitedPixels
++                    photoResolutionButton.text = getString(
++                        R.string.photo_megapixels, (pixels / 1_000_000.0).roundToInt()
++                    )
++                }
++            }
++        }
++
+         launch {
+             viewModel.cameraMode.collectLatest { cameraMode ->
+                 // Hide secondary top bar
+@@ -767,6 +790,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                     lensSelectorLayout.setCamera(
+                         it,
+                         availableCameras,
++                        viewModel.lensLabels,
+                     )
+                 }
+             }
+@@ -874,6 +898,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 // Update secondary bar buttons
+                 timerButton.isEnabled = cameraState == CameraState.IDLE
+                 aspectRatioButton.isEnabled = cameraState == CameraState.IDLE
++                photoResolutionButton.isEnabled = cameraState == CameraState.IDLE
+                 effectButton.isEnabled = cameraState == CameraState.IDLE
+                 settingsButton.isEnabled = cameraState == CameraState.IDLE
+ 
+@@ -1550,6 +1575,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                                 ResolutionSelector.PREFER_CAPTURE_RATE_OVER_HIGHER_RESOLUTION
+                             }
+                         )
++                        .apply {
++                            cameraConfiguration.maxPhotoResolution?.takeUnless {
++                                cameraConfiguration.useFullPhotoResolution
++                            }?.let { max ->
++                                val maxPixels = max.width.toLong() * max.height
++                                setResolutionFilter { supportedSizes, _ ->
++                                    supportedSizes.filter {
++                                        it.width.toLong() * it.height <= maxPixels
++                                    }.ifEmpty { supportedSizes }
++                                }
++                            }
++                        }
+                         .build()
+ 
+                 CameraController.IMAGE_CAPTURE
+diff --git a/app/src/main/java/org/lineageos/aperture/models/Camera.kt b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
+index 0847e6f..7ac4db5 100644
+--- a/app/src/main/java/org/lineageos/aperture/models/Camera.kt
++++ b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
+@@ -5,6 +5,7 @@
+ 
+ package org.lineageos.aperture.models
+ 
++import android.graphics.ImageFormat
+ import android.hardware.camera2.CameraCharacteristics
+ import android.hardware.camera2.CameraMetadata
+ import android.os.Build
+@@ -84,6 +85,16 @@ class Camera private constructor(
+         }
+     }
+ 
++    /**
++     * The number of pixels of the biggest JPEG this camera can take.
++     */
++    val maxPhotoPixels = camera2CameraInfo.getCameraCharacteristic(
++        CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP
++    )?.let {
++        it.getOutputSizes(ImageFormat.JPEG).orEmpty().toList() +
++                it.getHighResolutionOutputSizes(ImageFormat.JPEG).orEmpty()
++    }.orEmpty().maxOfOrNull { it.width.toLong() * it.height } ?: 0L
++
+     private val supportedVideoFrameRates = cameraInfo.supportedFrameRateRanges.mapNotNull {
+         FrameRate.fromRange(it.toClosedRange())
+     }.toSet()
+diff --git a/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt b/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt
+index f9eb1be..ef8d310 100644
+--- a/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt
++++ b/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt
+@@ -5,6 +5,7 @@
+ 
+ package org.lineageos.aperture.models
+ 
++import android.util.Size
+ import androidx.camera.core.AspectRatio
+ import androidx.camera.extensions.ExtensionMode
+ import androidx.camera.video.Quality
+@@ -72,6 +73,8 @@ sealed interface CameraConfiguration {
+      *
+      * @param photoAspectRatio The [AspectRatio.Ratio] to use
+      * @param enableHighResolution Whether to enable high resolution or not
++     * @param maxPhotoResolution The biggest photo size to use, null for no limit
++     * @param useFullPhotoResolution Whether to ignore [maxPhotoResolution]
+      * @param photoCaptureMode The `ImageCapture.CAPTURE_MODE_*` to use
+      * @param photoOutputFormat The [PhotoOutputFormat] to use
+      */
+@@ -82,6 +85,8 @@ sealed interface CameraConfiguration {
+         val photoCaptureMode: Int,
+         val photoAspectRatio: Int,
+         val enableHighResolution: Boolean,
++        val maxPhotoResolution: Size?,
++        val useFullPhotoResolution: Boolean = false,
+         val photoOutputFormat: PhotoOutputFormat,
+     ) : CameraConfiguration {
+         override val cameraMode = CameraMode.PHOTO
+diff --git a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt b/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
+index 78d39a2..36d64ce 100644
+--- a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
++++ b/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
+@@ -6,6 +6,7 @@
+ package org.lineageos.aperture.repositories
+ 
+ import android.content.Context
++import android.util.Size
+ import androidx.camera.video.Quality
+ import org.lineageos.aperture.R
+ import org.lineageos.aperture.ext.getOrCreate
+@@ -131,6 +132,38 @@ class OverlaysRepository(private val context: Context) {
+      */
+     val enableHighResolution = getBoolean(R.bool.config_enableHighResolution)
+ 
++    /**
++     * Camera ID to maximum photo size.
++     *
++     * @see R.array.config_maxPhotoResolutions
++     */
++    val maxPhotoResolutions = buildMap<String, Size> {
++        getStringArray(R.array.config_maxPhotoResolutions).let {
++            if (it.size % 2 != 0) {
++                // Invalid configuration
++                return@buildMap
++            }
++
++            for (i in it.indices step 2) {
++                this[it[i]] = Size.parseSize(it[i + 1])
++            }
++        }
++    }
++
++    /**
++     * Camera ID to lens button label.
++     *
++     * @see R.array.config_lensLabels
++     */
++    val lensLabels = getStringArray(R.array.config_lensLabels).let {
++        if (it.size % 2 != 0) {
++            // Invalid configuration
++            return@let mapOf()
++        }
++
++        it.toList().chunked(2).associate { (cameraId, label) -> cameraId to label }
++    }
++
+     private fun getBoolean(id: Int) = rroResources.firstNotNullOfOrNull {
+         runCatching {
+             it.getBoolean(id)
+diff --git a/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt b/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt
+index c15c0b3..715bd7e 100644
+--- a/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt
++++ b/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt
+@@ -36,6 +36,7 @@ class LensSelectorLayout @JvmOverloads constructor(
+ 
+     private val buttonToCamera = mutableMapOf<Button, Camera>()
+     private val buttonToZoomRatio = mutableMapOf<Button, Float>()
++    private val buttonToLabel = mutableMapOf<Button, String>()
+ 
+     private var screenRotation = Rotation.ROTATION_0
+ 
+@@ -43,7 +44,11 @@ class LensSelectorLayout @JvmOverloads constructor(
+     var onZoomRatioChangeCallback: (zoomRatio: Float) -> Unit = {}
+     var onResetZoomRatioCallback: () -> Unit = {}
+ 
+-    fun setCamera(activeCamera: Camera, availableCameras: Collection<Camera>) {
++    fun setCamera(
++        activeCamera: Camera,
++        availableCameras: Collection<Camera>,
++        lensLabels: Map<String, String> = mapOf(),
++    ) {
+         this.activeCamera = activeCamera
+ 
+         removeAllViews()
+@@ -51,6 +56,7 @@ class LensSelectorLayout @JvmOverloads constructor(
+ 
+         buttonToCamera.clear()
+         buttonToZoomRatio.clear()
++        buttonToLabel.clear()
+ 
+         usesLogicalZoomRatio = activeCamera.logicalZoomRatios.size > 1
+ 
+@@ -72,7 +78,9 @@ class LensSelectorLayout @JvmOverloads constructor(
+                 buttonToApproximateZoomRatio[button] = approximateZoomRatio
+             }
+         } else {
+-            for (camera in availableCameras.sortedBy { it.intrinsicZoomRatio }) {
++            for (camera in availableCameras.sortedWith(
++                compareBy({ it.cameraId in lensLabels }, { it.intrinsicZoomRatio })
++            )) {
+                 val button = inflateButton().apply {
+                     setOnClickListener {
+                         if (!isSelected) {
+@@ -86,6 +94,7 @@ class LensSelectorLayout @JvmOverloads constructor(
+ 
+                 addView(button)
+                 buttonToCamera[button] = camera
++                lensLabels[camera.cameraId]?.let { buttonToLabel[button] = it }
+                 buttonToApproximateZoomRatio[button] = camera.intrinsicZoomRatio
+             }
+         }
+@@ -156,7 +165,7 @@ class LensSelectorLayout @JvmOverloads constructor(
+     private fun updateButtonAttributes(button: Button, currentCamera: Boolean) {
+         button.isSelected = currentCamera
+         val formattedZoomRatio = formatZoomRatio(buttonToApproximateZoomRatio[button]!!)
+-        button.text = if (currentCamera) {
++        button.text = buttonToLabel[button] ?: if (currentCamera) {
+             "${formattedZoomRatio}×"
+         } else {
+             formattedZoomRatio
+diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+index 01d2461..7667696 100644
+--- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
++++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+@@ -1418,6 +1418,22 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+             )
+         }
+ 
++    /**
++     * Switch between the limited and the full photo resolution. Deliberately not
++     * remembered: full resolution photos are big and noisy in dim light.
++     */
++    fun togglePhotoResolution() =
++        updateConfiguration<CameraConfiguration.Photo> { cameraConfiguration ->
++            cameraConfiguration.copy(
++                useFullPhotoResolution = !cameraConfiguration.useFullPhotoResolution,
++            )
++        }
++
++    /**
++     * Labels for the lens buttons, by camera ID.
++     */
++    val lensLabels = overlaysRepository.lensLabels
++
+     /**
+      * Cycle the video quality.
+      */
+@@ -1691,6 +1707,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+                 photoCaptureMode = photoCaptureMode,
+                 photoAspectRatio = preferencesRepository.photoAspectRatio.value,
+                 enableHighResolution = overlaysRepository.enableHighResolution,
++                maxPhotoResolution = overlaysRepository.maxPhotoResolutions[camera.cameraId],
+                 photoOutputFormat = photoOutputFormat,
+             )
+         }
+diff --git a/app/src/main/res/layout/activity_camera.xml b/app/src/main/res/layout/activity_camera.xml
+index d5f291f..be65ed0 100644
+--- a/app/src/main/res/layout/activity_camera.xml
++++ b/app/src/main/res/layout/activity_camera.xml
+@@ -148,6 +148,12 @@
+                 android:drawableTop="@drawable/ic_aspect_ratio"
+                 android:text="@string/aspect_ratio_4_3" />
+ 
++            <Button
++                android:id="@+id/photoResolutionButton"
++                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
++                android:drawableTop="@drawable/ic_image"
++                android:visibility="gone" />
++
+             <Button
+                 android:id="@+id/effectButton"
+                 style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
+diff --git a/app/src/main/res/values/config.xml b/app/src/main/res/values/config.xml
+index 72cd4c7..903d096 100644
+--- a/app/src/main/res/values/config.xml
++++ b/app/src/main/res/values/config.xml
+@@ -85,4 +85,22 @@
+     <!-- Whether we should use high resolution output size or not.
+          See: StreamConfigurationMap.getHighResolutionOutputSizes() for more info. -->
+     <bool name="config_enableHighResolution">true</bool>
++
++    <!-- An array of pairs made of (camera ID, WIDTHxHEIGHT).
++         Photos taken with that camera won't have more pixels than this. Use it
++         when the HAL lists the full size of a pixel binning sensor as a regular
++         size: those photos skip binning and are noisy.
++         Example: <item>0</item> <item>4000x3000</item> -->
++    <string-array name="config_maxPhotoResolutions" translatable="false">
++        <!-- No limit by default. -->
++    </string-array>
++
++    <!-- An array of pairs made of (camera ID, label).
++         Shown on the lens button instead of the zoom ratio, for lenses whose
++         zoom ratio says little, such as macro or night vision ones. These
++         buttons come last. Keep it to one or two characters.
++         Example: <item>2</item> <item>M</item> -->
++    <string-array name="config_lensLabels" translatable="false">
++        <!-- No label by default. -->
++    </string-array>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index b4997eb..c1e62c8 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -27,6 +27,7 @@
+ 
+     <string name="aspect_ratio_4_3" translatable="false">4:3</string>
+     <string name="aspect_ratio_16_9" translatable="false">16:9</string>
++    <string name="photo_megapixels" translatable="false">%1$d MP</string>
+ 
+     <string name="video_quality_sd" translatable="false">480p</string>
+     <string name="video_quality_hd" translatable="false">720p</string>
