@@ -9,4 +9,14 @@
          both is true. -->
     <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
     <bool name="config_dozeAlwaysOnEnabled">false</bool>
+
+    <!-- Front camera hole, top centre. Path and status bar height are the ones
+         in the stock V14 framework-res; the ROM's defaults have no cutout. -->
+    <string name="config_mainBuiltInDisplayCutout" translatable="false">M -15,0 L -15,41 L 15,41 L 15,0 Z @dp</string>
+    <string name="config_mainBuiltInDisplayCutoutRectApproximation" translatable="false">@string/config_mainBuiltInDisplayCutout</string>
+    <dimen name="status_bar_height_portrait">42dp</dimen>
+
+    <!-- Keeps the status bar clock out of the rounded screen corner: 12dp here
+         plus SystemUI's 4dp gives the 16dp of the stock SystemUI. -->
+    <dimen name="rounded_corner_content_padding">12dp</dimen>
 </resources>
