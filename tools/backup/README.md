@@ -11,6 +11,7 @@ an encrypted disk.
 | `phone-backup.sh` | Runs the whole backup |
 | `mtk-readonly.py` | Starts mtkclient with the loader unmodified, writes and erases blocked |
 | `verify-backup.py` | Checks sizes against the partition table, and contents against the stock pack |
+| `mtk-restore.py` | Writes chosen partitions back, see [RESTORE.md](RESTORE.md) |
 
 ## What you need
 
@@ -55,4 +56,4 @@ an encrypted disk.
 when the phone's secure boot is off, as it is here. That patch fails with the V13 loader and
 leaves reads hanging, and mtkclient's `--stock` option doesn't prevent it.
 
-Restoring is not covered here: these scripts can only read.
+To write a backup back, see [RESTORE.md](RESTORE.md). `phone-backup.sh`, `mtk-readonly.py` and `verify-backup.py` can only read.
