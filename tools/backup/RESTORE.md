@@ -38,17 +38,23 @@ With more than one phone connected, add `-s <serial>` to every `adb` and `fastbo
 
 ## A. Factory reset
 
-Power off, then hold **Volume Up + Power** for recovery, and choose *Wipe data/factory reset*. Do this
+Power off, then start the phone while holding **Volume Down** for recovery, and choose *Wipe
+data/factory reset*. (Holding **Volume Up** opens the factory test mode instead; seen on V13.) Do this
 too after changing between stock and our ROM: neither can read the other's encrypted data.
 
 ## B. Back to stock with fastboot
 
 Needs an unlocked bootloader. Unzip the stock pack that matches the backup, and go into its folder.
 
-    adb reboot bootloader
-    fastboot getvar product
+    adb reboot bootloader           # Android running, USB debugging on
+    fastboot reboot bootloader      # or: from "fastboot" in the recovery menu
+    fastboot getvar is-userspace    # must be no
+    fastboot getvar product         # g3355vmq_v1_gj_yj_s168_qd_v
     fastboot getvar unlocked        # must be yes
     fastboot getvar current-slot    # these steps are for slot a. If it says b, stop
+
+"Fastboot" in the recovery menu is Android's own version (fastbootd: `is-userspace: yes`, product
+`WP60`). These steps are for the bootloader's fastboot.
 
 If only our ROM was flashed, only `super` changed. This is enough:
 
