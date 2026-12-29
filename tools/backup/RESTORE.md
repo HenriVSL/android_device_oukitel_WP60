@@ -1,6 +1,9 @@
 # Restoring the WP60
 
-**Status 2026-12-29: not yet tried on a phone.** The commands come from the V13 stock pack, the
+**Status 2026-12-29: writing over USB (C) was refused on the locked phone.** Reading worked, but
+Oukitel's loader turned down a write of the unchanged `logo` before any data was sent. The loader
+checks the bootloader lock, so this is probably why; retry once unlocked. **Until C has worked
+once, don't count on it.** Nothing else here has been tried on this phone. The commands come from the V13 stock pack, the
 strings in the V13 bootloader, mtkclient's source, and restores done on a different MediaTek
 phone. Update this file after the first real use.
 
@@ -65,7 +68,7 @@ Then do a factory reset (A) and restart. The first start can take several minute
 
 ## C. USB download mode
 
-This needs no working Android or bootloader. It works like the backup, but writes.
+This needs no working Android or bootloader, but probably an unlocked one (see the top). It works like the backup, but writes.
 
     export MTKCLIENT=~/mtkclient
     ./mtk-restore.py DA_BR.bin preloader_g3355vmq_v1_gj_yj_s168_qd_v.bin \
@@ -75,7 +78,7 @@ This needs no working Android or bootloader. It works like the backup, but write
    It refuses `seccfg`, the partition table and the preloader.
 2. Phone off, hold **Volume Up + Volume Down**, plug in, let go after 5 seconds.
 3. Don't touch the cable until it exits.
-4. Unplug, hold Power 15 seconds, and connect again the same way. Read the partitions back and
+4. Unplug, wait a few seconds (the phone shuts down), and connect again the same way. Read the partitions back and
    compare them before starting the phone:
 
        python3 mtk-readonly.py r boot_a,vbmeta_a /tmp/boot_a.bin,/tmp/vbmeta_a.bin \
@@ -84,7 +87,7 @@ This needs no working Android or bootloader. It works like the backup, but write
 
    Files from the stock pack are often shorter than the partition; `cmp` then stops with
    `EOF on` the shorter file, which is fine.
-5. Unplug, hold Power 15 seconds, and start the phone.
+5. Unplug, wait a few seconds, and start the phone. If it doesn't react, hold Power 15 seconds.
 
 `super` can be written this way from the backup's `super.bin` (12 GB, about 20 minutes or more).
 If fastboot works, B is quicker. A sparse `super.img` must first be converted with `simg2img`.

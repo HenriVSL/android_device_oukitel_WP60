@@ -27,8 +27,9 @@ while kill -0 $pid 2>/dev/null; do
   [ $idle -ge 60 ] && { echo "STALLED, stopping" | tee -a "$LOG"; kill $pid; break; }
 done
 wait $pid; rc=$?; echo "rl exit=$rc $(date +%T)" | tee -a "$LOG"
-[ $rc = 0 ] && [ -s "$OUT/super.bin" ] || exit 1
-for lu in lu0 lu1; do   # preloader copies
-  timeout 120 python3 "$HERE/mtk-readonly.py" rf "$OUT/$lu.bin" --parttype $lu --loader "$DA" --preloader "$PL" >>"$LOG" 2>&1
-  echo "$lu exit=$?" | tee -a "$LOG"
+# mtkclient can exit 0 without having read anything, so check the files
+for f in gpt nvram super flashinfo lu0 lu1; do
+  [ -s "$OUT/$f.bin" ] || { echo "INCOMPLETE: $f.bin is missing" | tee -a "$LOG"; exit 1; }
 done
+[ $rc = 0 ] && echo "done, now run verify-backup.py" | tee -a "$LOG"
+exit $rc

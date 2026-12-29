@@ -32,6 +32,19 @@ def upload_da(self):
     return orig(self)
 
 D.upload_da = upload_da
+from mtkclient.Library.DA.mtk_da_handler import DaHandler
+rl = DaHandler.da_rl
+
+def da_rl(self, directory, *a, **k):
+    # mtkclient needs a new USB connection per command, so read both preloader copies here
+    r = rl(self, directory, *a, **k)
+    ufs = self.mtk.daloader.daconfig.storage.ufs
+    for lu, size in (("lu0", ufs.lu0_size), ("lu1", ufs.lu1_size)):
+        self.mtk.daloader.readflash(addr=0, length=size, filename=f"{directory}/{lu}.bin",
+                                    parttype=lu, display=False)
+    return r
+
+DaHandler.da_rl = da_rl
 print(f"read-only launcher: vendor loader unmodified, {n} write functions blocked", flush=True)
 import runpy
 sys.argv[0] = M + "/mtk.py"

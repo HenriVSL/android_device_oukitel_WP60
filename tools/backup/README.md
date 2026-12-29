@@ -29,7 +29,9 @@ an encrypted disk.
 
        MTKCLIENT=~/mtkclient ./phone-backup.sh ~/wp60-backup DA_BR.bin preloader_g3355vmq_v1_gj_yj_s168_qd_v.bin
 
-2. Unplug the phone and power it off completely.
+2. Unplug the phone and power it off completely. If it is already in this black-screen mode,
+   just unplug it and wait a few seconds: **it shuts down by itself when the cable is pulled**, so
+   there is no need to hold Power (seen on the WP60, 2026-12-29).
 3. Hold **Volume Up + Volume Down** and plug it in. Let go after about 5 seconds. The screen
    stays black.
 4. Leave the cable alone until the script exits. At 10 MB/s it takes about 30 minutes.
@@ -40,14 +42,15 @@ an encrypted disk.
 
    Expect 0 missing and 0 wrong size. On an untouched phone no partition should differ from
    stock. `super` is only checked for size.
-6. Unplug, hold **Power** for about 15 seconds to leave the black-screen mode, then boot normally.
+6. Unplug and wait a few seconds; the phone shuts down. Then start it normally. If it doesn't
+   react, hold **Power** for about 15 seconds.
 
 ## Problems
 
 | Symptom | What to do |
 |---|---|
 | The phone boots or shows charging | It wasn't fully off, or the buttons were pressed too late. Repeat from step 2 |
-| `Please disconnect, start mtkclient and reconnect` | Old session. Unplug, hold Power 15 seconds, start again |
+| `Please disconnect, start mtkclient and reconnect` | Old session: every mtkclient command needs a new connection. Unplug, wait a few seconds, connect again with both volume keys |
 | `STALLED, stopping` | Same as above. No data arrived for 60 seconds |
 | `DA XML Extensions failed`, then nothing | mtkclient was run directly. Use `phone-backup.sh` |
 | `already holds a backup` | Choose a new output folder |

@@ -31,6 +31,11 @@ for b in u.split('- partition_index')[1:]:
     same += ok; diff += not ok
     if not ok: print('DIFFERS from stock', p, f)
 print(f'{same} identical to stock, {diff} differ')
+try:
+    pl = Z.read('preloader_ufs.img')
+    for lu in ('lu0', 'lu1'):
+        print(lu, 'preloader', 'identical to stock' if open(f'{d}/{lu}.bin', 'rb').read(len(pl)) == pl else 'DIFFERS from stock')
+except (KeyError, FileNotFoundError) as e: print('preloader not checked:', e)
 for p in 'nvram nvdata nvcfg proinfo persist protect1 protect2 seccfg sec1 otp'.split():
     f = f'{d}/{p}.bin'
     if os.path.exists(f):
