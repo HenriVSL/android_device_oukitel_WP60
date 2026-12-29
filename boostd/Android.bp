@@ -1,0 +1,11 @@
+cc_binary {
+    name: "wp60-boostd",
+    system_ext_specific: true,
+    srcs: ["wp60-boostd.c"],
+    init_rc: ["wp60-boostd.rc"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}

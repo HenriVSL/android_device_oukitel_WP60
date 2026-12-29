@@ -1,0 +1,17 @@
+# Boost helper (boostd/). The two sysfs types are Oukitel's own, labelled by the
+# stock vendor policy; init merges the repeated declarations (secilc -m).
+type wp60_boostd, domain, coredomain;
+type wp60_boostd_exec, exec_type, file_type, system_file_type;
+type sysfs_dvfsrc_dbg, fs_type, sysfs_type;
+type sysfs_ged, fs_type, sysfs_type;
+
+init_daemon_domain(wp60_boostd)
+
+allow wp60_boostd input_device:dir r_dir_perms;
+allow wp60_boostd input_device:chr_file r_file_perms;
+allow wp60_boostd sysfs_dvfsrc_dbg:dir search;
+allow wp60_boostd sysfs_dvfsrc_dbg:file w_file_perms;
+allow wp60_boostd sysfs_ged:dir search;
+allow wp60_boostd sysfs_ged:file r_file_perms;
+allow wp60_boostd cgroup:dir search;
+allow wp60_boostd cgroup:file rw_file_perms;

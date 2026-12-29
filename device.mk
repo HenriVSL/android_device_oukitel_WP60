@@ -69,6 +69,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_SYSTEM_EXT_PROPERTIES += \
     ro.fm.chip=0x6631
 
+# Memory and CPU boost for touch and heavy graphics. The stock power HAL ignores
+# Android's INTERACTION boost, and DRAM stays slow while the GPU is busy.
+PRODUCT_PACKAGES += \
+    wp60-boostd
+
 # Overlays
 PRODUCT_PACKAGES += \
     ApertureOverlayWP60 \
