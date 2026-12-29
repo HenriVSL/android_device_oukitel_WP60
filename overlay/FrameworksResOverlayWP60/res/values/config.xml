@@ -3,4 +3,10 @@
      (/vendor/overlay/FrameworkResOverlay*.apk) still apply underneath;
      values here are only for what the stock overlays get wrong for this ROM. -->
 <resources>
+    <!-- The panel is a backlit LCD in video mode, without a low power state:
+         always-on display keeps the whole display pipeline running
+         (cmdq_0_pm_lock) and the phone never suspends. Android's default for
+         both is true. -->
+    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
+    <bool name="config_dozeAlwaysOnEnabled">false</bool>
 </resources>
