@@ -1,0 +1,81 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] InfinitySuite: assist key double tap action
+
+Needs lineage-sdk 0001.
+---
+diff --git a/res/xml/infinity_suite_button.xml b/res/xml/infinity_suite_button.xml
+index 3bd4bf7..9fd9274 100644
+--- a/res/xml/infinity_suite_button.xml
++++ b/res/xml/infinity_suite_button.xml
+@@ -197,6 +197,14 @@
+             android:entries="@array/hardware_keys_action_entries"
+             android:entryValues="@array/hardware_keys_action_values"
+             android:persistent="false" />
++
++        <ListPreference
++            android:key="hardware_keys_assist_double_tap"
++            android:dialogTitle="@string/hardware_keys_double_tap_title"
++            android:title="@string/hardware_keys_double_tap_title"
++            android:entries="@array/hardware_keys_action_entries"
++            android:entryValues="@array/hardware_keys_action_values"
++            android:persistent="false" />
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
+diff --git a/src/com/infinity/suite/fragments/ButtonSettings.java b/src/com/infinity/suite/fragments/ButtonSettings.java
+index 7af49ad..0442f01 100644
+--- a/src/com/infinity/suite/fragments/ButtonSettings.java
++++ b/src/com/infinity/suite/fragments/ButtonSettings.java
+@@ -78,6 +78,7 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+     private static final String KEY_MENU_WAKE_SCREEN = "menu_wake_screen";
+     private static final String KEY_ASSIST_PRESS = "hardware_keys_assist_press";
+     private static final String KEY_ASSIST_LONG_PRESS = "hardware_keys_assist_long_press";
++    private static final String KEY_ASSIST_DOUBLE_TAP = "hardware_keys_assist_double_tap";
+     private static final String KEY_ASSIST_WAKE_SCREEN = "assist_wake_screen";
+     private static final String KEY_APP_SWITCH_PRESS = "hardware_keys_app_switch_press";
+     private static final String KEY_APP_SWITCH_LONG_PRESS = "hardware_keys_app_switch_long_press";
+@@ -120,6 +121,7 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+         { KEY_MENU_LONG_PRESS, LineageSettings.System.KEY_MENU_LONG_PRESS_ACTION },
+         { KEY_ASSIST_PRESS, LineageSettings.System.KEY_ASSIST_ACTION },
+         { KEY_ASSIST_LONG_PRESS, LineageSettings.System.KEY_ASSIST_LONG_PRESS_ACTION },
++        { KEY_ASSIST_DOUBLE_TAP, LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION },
+         { KEY_APP_SWITCH_PRESS, LineageSettings.System.KEY_APP_SWITCH_ACTION },
+         { KEY_APP_SWITCH_LONG_PRESS, LineageSettings.System.KEY_APP_SWITCH_LONG_PRESS_ACTION },
+         { KEY_APP_SWITCH_DOUBLE_TAP, LineageSettings.System.KEY_APP_SWITCH_DOUBLE_TAP_ACTION },
+@@ -136,6 +138,7 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+     private ListPreference mMenuLongPressAction;
+     private ListPreference mAssistPressAction;
+     private ListPreference mAssistLongPressAction;
++    private ListPreference mAssistDoubleTapAction;
+     private ListPreference mAppSwitchPressAction;
+     private ListPreference mAppSwitchLongPressAction;
+     private ListPreference mAppSwitchDoubleTapAction;
+@@ -352,6 +355,10 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+             Action assistLongPressAction = Action.fromSettings(resolver,
+                     LineageSettings.System.KEY_ASSIST_LONG_PRESS_ACTION, defaultAssistLongPressAction);
+             mAssistLongPressAction = initList(KEY_ASSIST_LONG_PRESS, assistLongPressAction);
++
++            Action assistDoubleTapAction = Action.fromSettings(resolver,
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION, Action.NOTHING);
++            mAssistDoubleTapAction = initList(KEY_ASSIST_DOUBLE_TAP, assistDoubleTapAction);
+         }
+         if (!hasAssistKey || assistCategory.getPreferenceCount() == 0) {
+             prefScreen.removePreference(assistCategory);
+@@ -560,6 +567,9 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+         } else if (preference == mAssistLongPressAction) {
+             return handleListChange((ListPreference) preference, newValue,
+                     LineageSettings.System.KEY_ASSIST_LONG_PRESS_ACTION);
++        } else if (preference == mAssistDoubleTapAction) {
++            return handleListChange((ListPreference) preference, newValue,
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION);
+         } else if (preference == mAppSwitchPressAction) {
+             return handleListChange((ListPreference) preference, newValue,
+                     LineageSettings.System.KEY_APP_SWITCH_ACTION);
+@@ -739,6 +749,7 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+                     keys.add(KEY_ASSIST_WAKE_SCREEN);
+                     keys.add(KEY_ASSIST_PRESS);
+                     keys.add(KEY_ASSIST_LONG_PRESS);
++                    keys.add(KEY_ASSIST_DOUBLE_TAP);
+                     keys.add(KEY_APP_SWITCH_WAKE_SCREEN);
+                     keys.add(KEY_APP_SWITCH_PRESS);
+                     keys.add(KEY_APP_SWITCH_LONG_PRESS);

@@ -18,4 +18,8 @@
         <item>2</item> <item>M</item>
         <item>3</item> <item>N</item>
     </string-array>
+
+    <!-- Night vision lamp button (needs patches/packages_apps_Aperture/0002) -->
+    <string name="config_cameraLampCameraId" translatable="false">3</string>
+    <string name="config_cameraLampService" translatable="false">org.lieppos.wp60.nightlamp/org.lieppos.wp60.nightlamp.NightLampService</string>
 </resources>

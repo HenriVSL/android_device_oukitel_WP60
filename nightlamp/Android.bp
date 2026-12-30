@@ -1,0 +1,8 @@
+android_app {
+    name: "NightLampWP60",
+    system_ext_specific: true,
+    // The stock vendor policy lets platform_app write /proc/xunhu_led.
+    certificate: "platform",
+    sdk_version: "current",
+    srcs: ["src/**/*.java"],
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switches the lamp of the night vision camera for the camera app (Aperture's
+     CameraLampClient). Runs only while the camera app is bound to it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lieppos.wp60.nightlamp">
+
+    <application
+        android:allowBackup="false"
+        android:directBootAware="true"
+        android:label="Night vision lamp">
+        <service
+            android:name=".NightLampService"
+            android:exported="true"
+            android:permission="android.permission.CAMERA">
+            <intent-filter>
+                <action android:name="org.lineageos.aperture.action.CAMERA_LAMP" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

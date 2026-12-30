@@ -5,4 +5,7 @@
          Product overlays take precedence over vendor ones: restore the AOSP
          module so Settings > Emergency alerts opens. -->
     <string name="config_cell_broadcast_receiver_package" translatable="false">com.android.cellbroadcastreceiver.module</string>
+
+    <!-- The side key is handled as the assistant (search) key. -->
+    <string name="hardware_keys_assist_key_title">Side key</string>
 </resources>

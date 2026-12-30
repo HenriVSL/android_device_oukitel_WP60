@@ -1,0 +1,346 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] Aperture: button for the lamp of a camera
+
+Shown while the camera with that lamp is selected. A device specific service
+switches the lamp; it goes off with the camera, the app, or a time limit.
+---
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 639a85e..55f00cb 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -27,6 +27,10 @@
+         android:maxSdkVersion="28" />
+ 
+     <queries>
++        <!-- See CameraLampClient -->
++        <intent>
++            <action android:name="org.lineageos.aperture.action.CAMERA_LAMP" />
++        </intent>
+         <package android:name="com.google.android.apps.googlecamera.fishfood" />
+         <package android:name="com.google.android.googlequicksearchbox" />
+         <package android:name="org.lineageos.aperture.auto_generated_rro_product__" />
+diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+index 555a14e..a348682 100644
+--- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
++++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+@@ -76,8 +76,11 @@ import coil3.video.VideoFrameDecoder
+ import com.google.android.material.snackbar.Snackbar
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.awaitCancellation
+ import kotlinx.coroutines.flow.collect
+ import kotlinx.coroutines.flow.collectLatest
++import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.guava.await
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+@@ -134,6 +137,7 @@ import org.lineageos.aperture.ui.views.LensSelectorLayout
+ import org.lineageos.aperture.ui.views.LevelerView
+ import org.lineageos.aperture.ui.views.PreviewBlurView
+ import org.lineageos.aperture.ui.views.VerticalSlider
++import org.lineageos.aperture.utils.CameraLampClient
+ import org.lineageos.aperture.utils.ExifUtils
+ import org.lineageos.aperture.utils.GoogleLensUtils
+ import org.lineageos.aperture.utils.PermissionsManager
+@@ -160,6 +164,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+     private val countDownView by lazy { findViewById<CountDownView>(R.id.countDownView) }
+     private val effectButton by lazy { findViewById<Button>(R.id.effectButton) }
+     private val exposureLevel by lazy { findViewById<VerticalSlider>(R.id.exposureLevel) }
++    private val cameraLampButton by lazy { findViewById<ImageButton>(R.id.cameraLampButton) }
+     private val flashButton by lazy { findViewById<ImageButton>(R.id.flashButton) }
+     private val flipCameraButton by lazy { findViewById<ImageButton>(R.id.flipCameraButton) }
+     private val galleryButtonCardView by lazy { findViewById<CardView>(R.id.galleryButtonCardView) }
+@@ -362,6 +367,25 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             viewModel.initialCameraMode = CameraMode.QR
+         },
+     )
++    private val cameraLampClient by lazy {
++        CameraLampClient(this, getString(R.string.config_cameraLampService)) { isOn ->
++            cameraLampButton.isVisible = isOn != null
++            cameraLampButton.setImageResource(
++                if (isOn == true) {
++                    R.drawable.ic_camera_lamp_on
++                } else {
++                    R.drawable.ic_camera_lamp_off
++                }
++            )
++            cameraLampButton.contentDescription = getString(
++                if (isOn == true) {
++                    R.string.camera_lamp_turn_off
++                } else {
++                    R.string.camera_lamp_turn_on
++                }
++            )
++        }
++    }
+     private val assistantIntent
+         get() = AssistantIntent.fromIntent(intent)
+     private val launchedViaVoiceIntent
+@@ -458,6 +482,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         }
+         flashButton.setOnClickListener { viewModel.cycleFlashMode(false) }
+         flashButton.setOnLongClickListener { viewModel.cycleFlashMode(true) }
++        cameraLampButton.setOnClickListener { cameraLampClient.toggle() }
+ 
+         // Observe manual focus
+         viewFinder.setOnTouchListener { _, event ->
+@@ -960,6 +985,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 proButton.smoothRotate(compensationValue)
+                 lensSelectorLayout.setScreenRotation(screenRotation)
+                 flashButton.smoothRotate(compensationValue)
++                cameraLampButton.smoothRotate(compensationValue)
+ 
+                 // Rotate primary bar buttons
+                 galleryButtonCardView.smoothRotate(compensationValue)
+@@ -1027,6 +1053,22 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             }
+         }
+ 
++        launch {
++            // The lamp service turns the lamp off once unbound: when another camera is
++            // selected, and when the activity stops, since this scope is cancelled then
++            val lampCameraId = getString(R.string.config_cameraLampCameraId)
++            viewModel.camera.map { it.cameraId }.distinctUntilChanged().collectLatest {
++                if (it == lampCameraId) {
++                    try {
++                        cameraLampClient.bind()
++                        awaitCancellation()
++                    } finally {
++                        cameraLampClient.unbind()
++                    }
++                }
++            }
++        }
++
+         launch {
+             viewModel.whiteBalanceMode.collectLatest { whiteBalanceMode ->
+                 // Update secondary bar buttons
+diff --git a/app/src/main/java/org/lineageos/aperture/utils/CameraLampClient.kt b/app/src/main/java/org/lineageos/aperture/utils/CameraLampClient.kt
+new file mode 100644
+index 0000000..e6ad9e1
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/aperture/utils/CameraLampClient.kt
+@@ -0,0 +1,113 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.aperture.utils
++
++import android.content.ComponentName
++import android.content.Context
++import android.content.Intent
++import android.content.ServiceConnection
++import android.os.Handler
++import android.os.IBinder
++import android.os.Looper
++import android.os.Message
++import android.os.Messenger
++import android.os.RemoteException
++import android.util.Log
++
++/**
++ * Client of a device specific service that controls a lamp next to a camera, such as the
++ * infrared lamp of a night vision camera.
++ *
++ * The service turns the lamp off when the client unbinds or dies, or after a time limit. It
++ * reports every change to [onStateChanged]: null when there is no usable lamp.
++ */
++class CameraLampClient(
++    private val context: Context,
++    component: String,
++    private val onStateChanged: (isOn: Boolean?) -> Unit,
++) {
++    private val intent = ComponentName.unflattenFromString(component)?.let {
++        Intent().setComponent(it)
++    }
++
++    private var service: Messenger? = null
++    private var isBound = false
++
++    private var isOn = false
++
++    private val receiver = Messenger(object : Handler(Looper.getMainLooper()) {
++        override fun handleMessage(msg: Message) {
++            if (msg.what == MSG_STATE && service != null) {
++                isOn = msg.arg1 == 1
++                onStateChanged(isOn)
++            }
++        }
++    })
++
++    private val connection = object : ServiceConnection {
++        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
++            service = Messenger(binder)
++            send(MSG_REGISTER)
++        }
++
++        override fun onServiceDisconnected(name: ComponentName) {
++            service = null
++            isOn = false
++            onStateChanged(null)
++        }
++    }
++
++    fun bind() {
++        if (intent == null || isBound) {
++            return
++        }
++
++        isBound = try {
++            context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
++        } catch (e: SecurityException) {
++            Log.e(LOG_TAG, "Can't bind to the lamp service", e)
++            false
++        }
++
++        if (!isBound) {
++            context.unbindService(connection)
++        }
++    }
++
++    fun unbind() {
++        if (isBound) {
++            context.unbindService(connection)
++        }
++
++        isBound = false
++        service = null
++        isOn = false
++        onStateChanged(null)
++    }
++
++    fun toggle() = send(MSG_SET, if (isOn) 0 else 1)
++
++    private fun send(what: Int, arg1: Int = 0) {
++        try {
++            service?.send(Message.obtain(null, what, arg1, 0).apply { replyTo = receiver })
++        } catch (e: RemoteException) {
++            Log.e(LOG_TAG, "The lamp service is gone", e)
++        }
++    }
++
++    companion object {
++        private const val LOG_TAG = "CameraLampClient"
++
++        /** To the service: send [MSG_STATE] to replyTo, now and on every change. */
++        private const val MSG_REGISTER = 1
++
++        /** To the service: turn the lamp on (arg1 = 1) or off (arg1 = 0). */
++        private const val MSG_SET = 2
++
++        /** From the service: the lamp is on (arg1 = 1) or off (arg1 = 0). */
++        private const val MSG_STATE = 3
++    }
++}
+diff --git a/app/src/main/res/drawable/camera_lamp_background.xml b/app/src/main/res/drawable/camera_lamp_background.xml
+new file mode 100644
+index 0000000..437d8c0
+--- /dev/null
++++ b/app/src/main/res/drawable/camera_lamp_background.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="oval">
++    <solid android:color="#99000000" />
++</shape>
+diff --git a/app/src/main/res/drawable/ic_camera_lamp_off.xml b/app/src/main/res/drawable/ic_camera_lamp_off.xml
+new file mode 100644
+index 0000000..b5fca04
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_camera_lamp_off.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Material Design Authors / Google LLC
++     SPDX-License-Identifier: Apache-2.0
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:tint="#000000"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M9,21c0,0.5 0.4,1 1,1h4c0.6,0 1,-0.5 1,-1v-1L9,20v1zM12,2C8.1,2 5,5.1 5,9c0,2.4 1.2,4.5 3,5.7L8,17c0,0.5 0.4,1 1,1h6c0.6,0 1,-0.5 1,-1v-2.3c1.8,-1.3 3,-3.4 3,-5.7 0,-3.9 -3.1,-7 -7,-7zM14.9,13.1l-0.9,0.6L14,16h-4v-2.3l-0.9,-0.6C7.8,12.2 7,10.6 7,9c0,-2.8 2.2,-5 5,-5s5,2.2 5,5c0,1.6 -0.8,3.2 -2.1,4.1z" />
++</vector>
+diff --git a/app/src/main/res/drawable/ic_camera_lamp_on.xml b/app/src/main/res/drawable/ic_camera_lamp_on.xml
+new file mode 100644
+index 0000000..67221ee
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_camera_lamp_on.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Material Design Authors / Google LLC
++     SPDX-License-Identifier: Apache-2.0
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:tint="#000000"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M9,21c0,0.55 0.45,1 1,1h4c0.55,0 1,-0.45 1,-1v-1L9,20v1zM12,2C8.14,2 5,5.14 5,9c0,2.38 1.19,4.47 3,5.74L8,17c0,0.55 0.45,1 1,1h6c0.55,0 1,-0.45 1,-1v-2.26c1.81,-1.27 3,-3.36 3,-5.74 0,-3.86 -3.14,-7 -7,-7z" />
++</vector>
+diff --git a/app/src/main/res/layout/activity_camera.xml b/app/src/main/res/layout/activity_camera.xml
+index 6203fcd..b848c1a 100644
+--- a/app/src/main/res/layout/activity_camera.xml
++++ b/app/src/main/res/layout/activity_camera.xml
+@@ -118,6 +118,19 @@
+         app:trackColorGradientEnd="#242424"
+         app:trackColorGradientStart="#8d9299" />
+ 
++    <ImageButton
++        android:id="@+id/cameraLampButton"
++        style="@style/Theme.Aperture.Camera.SecondaryBottomBarButton"
++        android:layout_margin="16dp"
++        android:background="@drawable/camera_lamp_background"
++        android:backgroundTint="@null"
++        android:contentDescription="@string/camera_lamp_turn_on"
++        android:padding="12dp"
++        android:visibility="gone"
++        app:layout_constraintBottom_toBottomOf="@+id/viewFinder"
++        app:layout_constraintStart_toStartOf="@+id/viewFinder"
++        app:srcCompat="@drawable/ic_camera_lamp_off" />
++
+     <HorizontalScrollView
+         android:id="@+id/secondaryTopBarLayout"
+         android:layout_width="0dp"
+diff --git a/app/src/main/res/values/config.xml b/app/src/main/res/values/config.xml
+index 903d096..4a7aa98 100644
+--- a/app/src/main/res/values/config.xml
++++ b/app/src/main/res/values/config.xml
+@@ -103,4 +103,10 @@
+     <string-array name="config_lensLabels" translatable="false">
+         <!-- No label by default. -->
+     </string-array>
++
++    <!-- ID of a camera with its own lamp, such as the infrared lamp of a night vision
++         camera, and the service that controls it (package/class). A lamp button is
++         shown while that camera is selected. See CameraLampClient. -->
++    <string name="config_cameraLampCameraId" translatable="false"></string>
++    <string name="config_cameraLampService" translatable="false"></string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index dc4bc25..a7113f5 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -12,6 +12,8 @@
+     <string name="cancel_button_description">Cancel</string>
+     <string name="confirm_button_description">Confirm</string>
+     <string name="flash_button_description">Flash mode</string>
++    <string name="camera_lamp_turn_on">Turn night vision lamp on</string>
++    <string name="camera_lamp_turn_off">Turn night vision lamp off</string>
+     <string name="flip_camera_button_description">Flip camera</string>
+     <string name="gallery_button_description">Gallery</string>
+     <string name="google_lens_button_description">Open Google Lens</string>

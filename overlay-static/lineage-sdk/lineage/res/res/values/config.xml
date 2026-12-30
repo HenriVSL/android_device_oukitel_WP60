@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Volume rocker (64) and the side key, as an assistant key (8). It does
+         nothing until the user picks an action. -->
+    <integer name="config_deviceHardwareKeys">72</integer>
+    <integer name="config_pressOnAssistBehavior">0</integer>
+    <integer name="config_longPressOnAssistBehavior">0</integer>
+</resources>

@@ -1,0 +1,96 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] policy: assist key double tap action
+
+Same as for the recents key. Needs lineage-sdk 0001.
+---
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index e14217301..80836a34e 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -714,6 +714,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     private Action mMenuLongPressAction;
+     private Action mAssistPressAction;
+     private Action mAssistLongPressAction;
++    private Action mAssistDoubleTapAction = Action.NOTHING;
+     private Action mAppSwitchPressAction;
+     private Action mAppSwitchLongPressAction;
+     private Action mAppSwitchDoubleTapAction;
+@@ -1109,6 +1110,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             resolver.registerContentObserver(LineageSettings.System.getUriFor(
+                     LineageSettings.System.KEY_ASSIST_LONG_PRESS_ACTION), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(LineageSettings.System.getUriFor(
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION), false, this,
++                    UserHandle.USER_ALL);
+             resolver.registerContentObserver(LineageSettings.System.getUriFor(
+                     LineageSettings.System.KEY_APP_SWITCH_ACTION), false, this,
+                     UserHandle.USER_ALL);
+@@ -1909,9 +1913,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         }
+     }
+ 
+-    private void assistPress() {
+-        if (canPerformKeyAction(mAssistPressAction)) {
+-            if (mAssistPressAction != Action.APP_SWITCH) {
++    private void assistPress(int count) {
++        final Action action = count == 2 ? mAssistDoubleTapAction : mAssistPressAction;
++        if (canPerformKeyAction(action)) {
++            if (action != Action.APP_SWITCH) {
+                 cancelPreloadRecentApps();
+             }
+             long now = SystemClock.uptimeMillis();
+@@ -1919,8 +1924,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                     KeyEvent.KEYCODE_ASSIST, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
+                     KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD);
+ 
+-            performKeyAction(mAssistPressAction, event,
+-                    LineageSettings.System.KEY_ASSIST_ACTION,
++            performKeyAction(action, event,
++                    count == 2 ? LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION
++                            : LineageSettings.System.KEY_ASSIST_ACTION,
+                     AssistUtils.INVOCATION_TYPE_ASSIST_BUTTON);
+         }
+     }
+@@ -3403,6 +3409,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             return mAssistLongPressAction != Action.NOTHING;
+         }
+ 
++        @Override
++        public int getMaxMultiPressCount() {
++            return mAssistDoubleTapAction != Action.NOTHING ? 2 : 1;
++        }
++
+         @Override
+         public void onKeyGesture(@NonNull SingleKeyGestureEvent event) {
+             if (event.getAction() != ACTION_COMPLETE) {
+@@ -3410,7 +3421,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             }
+             switch (event.getType()) {
+                 case SINGLE_KEY_GESTURE_TYPE_PRESS:
+-                    assistPress();
++                    assistPress(event.getPressCount());
+                     break;
+                 case SINGLE_KEY_GESTURE_TYPE_LONG_PRESS:
+                     assistLongPress();
+@@ -3713,6 +3724,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             mAssistLongPressAction = Action.fromSettings(resolver,
+                     LineageSettings.System.KEY_ASSIST_LONG_PRESS_ACTION,
+                     mAssistLongPressAction);
++            mAssistDoubleTapAction = Action.fromSettings(resolver,
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION,
++                    Action.NOTHING);
++        } else {
++            mAssistDoubleTapAction = Action.NOTHING;
+         }
+         mAppSwitchPressAction = Action.fromSettings(resolver,
+                 LineageSettings.System.KEY_APP_SWITCH_ACTION,
+@@ -6053,7 +6069,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+ 
+                     if (!keyguardOn()) {
+                         if (mAssistPressAction == Action.APP_SWITCH
+-                                || mAssistLongPressAction == Action.APP_SWITCH) {
++                                || mAssistLongPressAction == Action.APP_SWITCH
++                                || mAssistDoubleTapAction == Action.APP_SWITCH) {
+                             preloadRecentApps();
+                         }
+                     }

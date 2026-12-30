@@ -1,0 +1,4 @@
+# Oukitel WP60 keypad: volume down and the programmable side key (KEY_F2).
+# Not APP_SWITCH: the on-screen Recents button shares that key's settings.
+key 114   VOLUME_DOWN
+key 60    ASSIST

@@ -92,6 +92,18 @@ endif
 PRODUCT_SYSTEM_EXT_PROPERTIES += \
     persist.sys.wake_gesture.verify=true
 
+# Side key (keylayout/mtk-kpd.kl), set in the button settings. No action until
+# the user picks one; double press needs the three 'assist double tap' patches.
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/keylayout/mtk-kpd.kl:$(TARGET_COPY_OUT_SYSTEM_EXT)/usr/keylayout/mtk-kpd.kl
+
+DEVICE_PACKAGE_OVERLAYS += \
+    $(DEVICE_PATH)/overlay-static
+
+# Lamp of the night vision camera, for the button in the camera app.
+PRODUCT_PACKAGES += \
+    NightLampWP60
+
 # Overlays
 PRODUCT_PACKAGES += \
     ApertureOverlayWP60 \

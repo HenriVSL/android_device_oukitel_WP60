@@ -1,0 +1,44 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] sdk: add an assist key double tap action
+
+Setting for the side key's double press. Off by default.
+---
+diff --git a/sdk/src/java/lineageos/providers/LineageSettings.java b/sdk/src/java/lineageos/providers/LineageSettings.java
+index ca6cdfe..f532ba9 100644
+--- a/sdk/src/java/lineageos/providers/LineageSettings.java
++++ b/sdk/src/java/lineageos/providers/LineageSettings.java
+@@ -1260,6 +1260,17 @@ public final class LineageSettings {
+         public static final Validator KEY_ASSIST_LONG_PRESS_ACTION_VALIDATOR =
+                 sHardwareKeyActionvalidator;
+ 
++        /**
++         * Action to perform when the assistant (search) key is double-tapped. (Default is 0)
++         * (See KEY_HOME_LONG_PRESS_ACTION for valid values)
++         * @hide
++         */
++        public static final String KEY_ASSIST_DOUBLE_TAP_ACTION = "key_assist_double_tap_action";
++
++        /** @hide */
++        public static final Validator KEY_ASSIST_DOUBLE_TAP_ACTION_VALIDATOR =
++                sHardwareKeyActionvalidator;
++
+         /**
+          * Action to perform when the app switch key is pressed. (Default is 2)
+          * (Default can be configured via config_pressOnAssistBehavior)
+@@ -1360,6 +1371,7 @@ public final class LineageSettings {
+             KEY_MENU_LONG_PRESS_ACTION,
+             KEY_ASSIST_ACTION,
+             KEY_ASSIST_LONG_PRESS_ACTION,
++            KEY_ASSIST_DOUBLE_TAP_ACTION,
+             KEY_APP_SWITCH_ACTION,
+             KEY_APP_SWITCH_DOUBLE_TAP_ACTION,
+             KEY_APP_SWITCH_LONG_PRESS_ACTION,
+@@ -2317,6 +2329,8 @@ public final class LineageSettings {
+             VALIDATORS.put(KEY_ASSIST_ACTION, KEY_ASSIST_ACTION_VALIDATOR);
+             VALIDATORS.put(KEY_ASSIST_LONG_PRESS_ACTION,
+                     KEY_ASSIST_LONG_PRESS_ACTION_VALIDATOR);
++            VALIDATORS.put(KEY_ASSIST_DOUBLE_TAP_ACTION,
++                    KEY_ASSIST_DOUBLE_TAP_ACTION_VALIDATOR);
+             VALIDATORS.put(KEY_APP_SWITCH_ACTION, KEY_APP_SWITCH_ACTION_VALIDATOR);
+             VALIDATORS.put(KEY_APP_SWITCH_LONG_PRESS_ACTION,
+                     KEY_APP_SWITCH_LONG_PRESS_ACTION_VALIDATOR);
