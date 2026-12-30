@@ -1,0 +1,2 @@
+# camera/wp60-camera.rc: bind mounts over single stock camera libraries.
+allow init vendor_file:file mounton;

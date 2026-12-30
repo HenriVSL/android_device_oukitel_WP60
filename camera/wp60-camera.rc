@@ -1,0 +1,8 @@
+# Lay the corrected camera libraries (tools/make-camera-fixes.py) over the stock
+# ones. The vendor partition itself is not changed. If a file is missing, the
+# mount fails and the stock library stays in use.
+on post-fs-data
+    mount none /system_ext/lib64/wp60cam/s5khm6s_mipi_raw_tuning.so /vendor/lib64/mt6855/s5khm6s_mipi_raw_tuning.so bind
+    mount none /system_ext/lib64/wp60cam/gc32e1_mipi_raw_tuning.so /vendor/lib64/mt6855/gc32e1_mipi_raw_tuning.so bind
+    mount none /system_ext/lib64/wp60cam/gc02m1_mipi_raw_tuning.so /vendor/lib64/mt6855/gc02m1_mipi_raw_tuning.so bind
+    mount none /system_ext/lib64/wp60cam/libmtkcam_metastore.so /vendor/lib64/mt6855/libmtkcam_metastore.so bind

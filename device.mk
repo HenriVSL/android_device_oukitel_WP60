@@ -74,6 +74,19 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
 PRODUCT_PACKAGES += \
     wp60-boostd
 
+# Corrected camera libraries: auto white balance in warm light, RAW for GCam.
+# Made locally from the stock files by tools/make-camera-fixes.py.
+ifneq ($(wildcard vendor/oukitel/WP60/camera/Android.bp),)
+PRODUCT_PACKAGES += \
+    wp60cam_s5khm6s_mipi_raw_tuning \
+    wp60cam_gc32e1_mipi_raw_tuning \
+    wp60cam_gc02m1_mipi_raw_tuning \
+    wp60cam_libmtkcam_metastore
+
+PRODUCT_COPY_FILES += \
+    device/oukitel/WP60/camera/wp60-camera.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/wp60-camera.rc
+endif
+
 # The stock wake gesture sensor fires on small shakes: check that the phone is
 # really tilted up and uncovered before lift to wake turns the screen on.
 PRODUCT_SYSTEM_EXT_PROPERTIES += \
