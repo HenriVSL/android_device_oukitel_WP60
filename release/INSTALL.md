@@ -8,8 +8,8 @@ steps below have not been tried by us.
 
 | Download | What |
 |---|---|
-| `...-gapps.zip` + `.z01` ... | With Google Play ([MindTheGapps](https://gitlab.com/MindTheGapps/vendor_gapps)) |
-| `...-vanilla.zip` + `.z01` ... | Without Google apps (**untested**) |
+| `...-gapps.zip` | With Google Play ([MindTheGapps](https://gitlab.com/MindTheGapps/vendor_gapps)) |
+| `...-vanilla.zip` | Without Google apps (**untested**) |
 
 Each download holds `super.img`, three small `vbmeta` files, the install scripts
 (`install.sh`, `install.bat`), this guide and `SHA256SUMS`. The image files have the
@@ -54,9 +54,8 @@ This erases the phone.
 
 ## 2. Unpack
 
-Put all parts of one download (`.zip`, `.z01`, ...) in the same folder. Open the
-`.zip` with [7-Zip](https://www.7-zip.org/) (Windows' own unzip can't join parts).
-On Linux: `7z x <name>.zip`. Then compare the files with `SHA256SUMS`:
+Unpack the zip into an empty folder. You need about 5 GB of free space. The install
+script checks the files for you; to do it by hand on Linux:
 
     sha256sum -c SHA256SUMS
 
