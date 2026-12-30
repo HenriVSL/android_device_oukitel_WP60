@@ -1,0 +1,235 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] policy: verify the wake gesture before waking
+
+The WP60's stock sensor hub reports a wake gesture for small shakes: on
+2026-12-30 lift to wake lit the screen ten times in a night on a bed.
+With persist.sys.wake_gesture.verify set, read the accelerometer and the
+proximity sensor for up to 1.2 s after the gesture and wake only if the
+phone is held tilted up (persist.sys.wake_gesture.min_tilt, default 25
+degrees) for 120 ms and nothing covers the screen. Off by default.
+
+diff --git a/services/core/java/com/android/server/policy/WakeGestureListener.java b/services/core/java/com/android/server/policy/WakeGestureListener.java
+index 1d5d7baa9..3cdf20c4b 100644
+--- a/services/core/java/com/android/server/policy/WakeGestureListener.java
++++ b/services/core/java/com/android/server/policy/WakeGestureListener.java
+@@ -19,18 +19,44 @@ package com.android.server.policy;
+ import android.os.Handler;
+ import android.content.Context;
+ import android.hardware.Sensor;
++import android.hardware.SensorEvent;
++import android.hardware.SensorEventListener;
+ import android.hardware.SensorManager;
+ import android.hardware.TriggerEvent;
+ import android.hardware.TriggerEventListener;
++import android.os.PowerManager;
++import android.os.SystemClock;
++import android.os.SystemProperties;
++import android.util.Slog;
+ 
+ import java.io.PrintWriter;
+ 
+ /**
+  * Watches for wake gesture sensor events then invokes the listener.
++ *
++ * Some sensor hubs report a wake gesture for any small shake. When
++ * {@link #PROP_VERIFY} is set, the accelerometer and the proximity sensor are
++ * read for a moment after the gesture, and the listener is only invoked if the
++ * device is held tilted up towards the user with nothing covering the screen.
+  */
+ public abstract class WakeGestureListener {
+     private static final String TAG = "WakeGestureListener";
+ 
++    private static final String PROP_VERIFY = "persist.sys.wake_gesture.verify";
++    /** Least angle, in degrees, between the screen's long axis and the horizon. */
++    private static final String PROP_MIN_TILT = "persist.sys.wake_gesture.min_tilt";
++    private static final int DEFAULT_MIN_TILT_DEGREES = 25;
++
++    private static final int VERIFY_SAMPLE_US = 20_000;
++    private static final long VERIFY_TIMEOUT_MS = 1200;
++    /** How long the device has to stay tilted up, so that a jolt does not count. */
++    private static final long VERIFY_HOLD_MS = 120;
++    /** Weight of a new sample in the low-pass filter that isolates gravity. */
++    private static final float GRAVITY_ALPHA = 0.3f;
++    /** Lets the screen lean slightly past vertical, for use while lying down. */
++    private static final float MIN_FACE_UP = -0.35f;
++    private static final float PROXIMITY_NEAR_CM = 5f;
++
+     private final SensorManager mSensorManager;
+     private final Handler mHandler;
+ 
+@@ -39,11 +65,29 @@ public abstract class WakeGestureListener {
+     private boolean mTriggerRequested;
+     private Sensor mSensor;
+ 
++    private final Sensor mAccelerometer;
++    private final Sensor mProximity;
++    private final PowerManager.WakeLock mVerifyWakeLock;
++
++    // State of the check that follows a gesture, guarded by mLock.
++    private boolean mVerifying;
++    private boolean mCovered;
++    private boolean mHaveGravity;
++    private final float[] mGravity = new float[3];
++    private long mTiltedSince;
++    private int mAccepted;
++    private int mRejected;
++
+     public WakeGestureListener(Context context, Handler handler) {
+         mSensorManager = (SensorManager)context.getSystemService(Context.SENSOR_SERVICE);
+         mHandler = handler;
+ 
+         mSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_WAKE_GESTURE);
++        mAccelerometer = mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
++        mProximity = mSensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
++        mVerifyWakeLock = context.getSystemService(PowerManager.class)
++                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG + ":verify");
++        mVerifyWakeLock.setReferenceCounted(false);
+     }
+ 
+     public abstract void onWakeUp();
+@@ -56,7 +100,7 @@ public abstract class WakeGestureListener {
+ 
+     public void requestWakeUpTrigger() {
+         synchronized (mLock) {
+-            if (mSensor != null && !mTriggerRequested) {
++            if (mSensor != null && !mTriggerRequested && !mVerifying) {
+                 mTriggerRequested = true;
+                 mSensorManager.requestTriggerSensor(mListener, mSensor);
+             }
+@@ -65,6 +109,7 @@ public abstract class WakeGestureListener {
+ 
+     public void cancelWakeUpTrigger() {
+         synchronized (mLock) {
++            stopVerifyingLocked();
+             if (mSensor != null && mTriggerRequested) {
+                 mTriggerRequested = false;
+                 mSensorManager.cancelTriggerSensor(mListener, mSensor);
+@@ -78,6 +123,8 @@ public abstract class WakeGestureListener {
+             prefix += "  ";
+             pw.println(prefix + "mTriggerRequested=" + mTriggerRequested);
+             pw.println(prefix + "mSensor=" + mSensor);
++            pw.println(prefix + "verify=" + isVerifyEnabled() + " mVerifying=" + mVerifying
++                    + " mAccepted=" + mAccepted + " mRejected=" + mRejected);
+         }
+     }
+ 
+@@ -85,8 +132,118 @@ public abstract class WakeGestureListener {
+         @Override
+         public void onTrigger(TriggerEvent event) {
+             synchronized (mLock) {
++                if (!mTriggerRequested) {
++                    return;
++                }
+                 mTriggerRequested = false;
+-                mHandler.post(mWakeUpRunnable);
++                if (!isVerifyEnabled() || !startVerifyingLocked()) {
++                    mHandler.post(mWakeUpRunnable);
++                }
++            }
++        }
++    };
++
++    private boolean isVerifyEnabled() {
++        return mAccelerometer != null && SystemProperties.getBoolean(PROP_VERIFY, false);
++    }
++
++    /** Returns false if the check could not be started. */
++    private boolean startVerifyingLocked() {
++        mCovered = false;
++        mHaveGravity = false;
++        mTiltedSince = 0;
++        // The timeout only guards against a lost callback.
++        mVerifyWakeLock.acquire(2 * VERIFY_TIMEOUT_MS);
++        if (!mSensorManager.registerListener(mVerifyListener, mAccelerometer,
++                VERIFY_SAMPLE_US, 0 /* maxReportLatencyUs */, mHandler)) {
++            mVerifyWakeLock.release();
++            return false;
++        }
++        if (mProximity != null) {
++            mSensorManager.registerListener(mVerifyListener, mProximity,
++                    VERIFY_SAMPLE_US, 0 /* maxReportLatencyUs */, mHandler);
++        }
++        mVerifying = true;
++        mHandler.postDelayed(mVerifyTimeoutRunnable, VERIFY_TIMEOUT_MS);
++        return true;
++    }
++
++    private void stopVerifyingLocked() {
++        if (!mVerifying) {
++            return;
++        }
++        mVerifying = false;
++        mHandler.removeCallbacks(mVerifyTimeoutRunnable);
++        mSensorManager.unregisterListener(mVerifyListener);
++        mVerifyWakeLock.release();
++    }
++
++    /** Feeds one accelerometer sample; returns true once the device counts as lifted. */
++    private boolean isLiftedLocked(float[] values) {
++        for (int i = 0; i < 3; i++) {
++            mGravity[i] = mHaveGravity
++                    ? mGravity[i] + GRAVITY_ALPHA * (values[i] - mGravity[i]) : values[i];
++        }
++        mHaveGravity = true;
++
++        final double norm = Math.sqrt(mGravity[0] * mGravity[0] + mGravity[1] * mGravity[1]
++                + mGravity[2] * mGravity[2]);
++        final double minTilt = Math.sin(Math.toRadians(
++                SystemProperties.getInt(PROP_MIN_TILT, DEFAULT_MIN_TILT_DEGREES)));
++        final boolean tilted = norm > 1 && mGravity[1] / norm >= minTilt
++                && mGravity[2] / norm >= MIN_FACE_UP;
++        final long now = SystemClock.uptimeMillis();
++        if (!tilted || mCovered) {
++            mTiltedSince = 0;
++            return false;
++        }
++        if (mTiltedSince == 0) {
++            mTiltedSince = now;
++        }
++        return now - mTiltedSince >= VERIFY_HOLD_MS;
++    }
++
++    private final SensorEventListener mVerifyListener = new SensorEventListener() {
++        @Override
++        public void onSensorChanged(SensorEvent event) {
++            synchronized (mLock) {
++                if (!mVerifying) {
++                    return;
++                }
++                if (event.sensor.getType() == Sensor.TYPE_PROXIMITY) {
++                    mCovered = event.values[0]
++                            < Math.min(PROXIMITY_NEAR_CM, event.sensor.getMaximumRange());
++                    return;
++                }
++                if (!isLiftedLocked(event.values)) {
++                    return;
++                }
++                mAccepted++;
++                stopVerifyingLocked();
++            }
++            // Outside of mLock: the listener takes the policy lock.
++            onWakeUp();
++        }
++
++        @Override
++        public void onAccuracyChanged(Sensor sensor, int accuracy) {
++        }
++    };
++
++    private final Runnable mVerifyTimeoutRunnable = new Runnable() {
++        @Override
++        public void run() {
++            synchronized (mLock) {
++                if (!mVerifying) {
++                    return;
++                }
++                mRejected++;
++                Slog.i(TAG, "Ignored wake gesture: covered=" + mCovered + " gravity="
++                        + mGravity[0] + "," + mGravity[1] + "," + mGravity[2]);
++                // Arm the one-shot sensor again before the device may suspend.
++                mTriggerRequested = true;
++                mSensorManager.requestTriggerSensor(mListener, mSensor);
++                stopVerifyingLocked();
+             }
+         }
+     };

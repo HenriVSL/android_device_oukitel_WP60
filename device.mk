@@ -74,6 +74,11 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
 PRODUCT_PACKAGES += \
     wp60-boostd
 
+# The stock wake gesture sensor fires on small shakes: check that the phone is
+# really tilted up and uncovered before lift to wake turns the screen on.
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    persist.sys.wake_gesture.verify=true
+
 # Overlays
 PRODUCT_PACKAGES += \
     ApertureOverlayWP60 \
