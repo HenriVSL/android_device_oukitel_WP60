@@ -114,3 +114,21 @@ PRODUCT_PACKAGES += \
 # Trustonic and TrustKernel; only TrustKernel exists). Armor 29 lesson.
 PRODUCT_PRODUCT_PROPERTIES += \
     log.tag.mtk_storageproxyd=SILENT
+
+# Bluetooth: each profile runs only if its property is set. Stock sets these in
+# system/build.prop (sap.server comes from the stock vendor). Without them
+# headphones pair but never connect.
+PRODUCT_PRODUCT_PROPERTIES += \
+    bluetooth.profile.a2dp.source.enabled=true \
+    bluetooth.profile.asha.central.enabled=true \
+    bluetooth.profile.avrcp.target.enabled=true \
+    bluetooth.profile.bas.client.enabled=true \
+    bluetooth.profile.gatt.enabled=true \
+    bluetooth.profile.hfp.ag.enabled=true \
+    bluetooth.profile.hid.device.enabled=true \
+    bluetooth.profile.hid.host.enabled=true \
+    bluetooth.profile.map.server.enabled=true \
+    bluetooth.profile.opp.enabled=true \
+    bluetooth.profile.pan.nap.enabled=true \
+    bluetooth.profile.pan.panu.enabled=true \
+    bluetooth.profile.pbap.server.enabled=true
