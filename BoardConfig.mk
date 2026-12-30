@@ -7,7 +7,7 @@
 # on the phone: the boot images this tree describes are never flashed, they only
 # have to be valid for the build.
 #
-# Stock facts (V14, OUKITEL_WP60_EEA_V14_20261106) are in ~/OukitelWP60/REPORT.md.
+# Stock facts (V14, OUKITEL_WP60_EEA_V14_20261106) are in the local project log.
 #
 
 DEVICE_PATH := device/oukitel/WP60

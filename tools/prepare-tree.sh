@@ -7,7 +7,7 @@
 #   device/oukitel/WP60/tools/prepare-tree.sh <gapps|personal|semi|vanilla>
 #
 # LIEPPOS_INFX_DIR: a clone of HenriVSL/lieppos-infx (default
-# ~/UlefoneArmor29LieppOS/lieppos-infx). Without it (plain LieppOS tree) only
+# ../lieppos-infx, next to the Android tree). Without it (plain LieppOS tree) only
 # steps 1 and 2 run.
 #
 # 1. vendor/lieppos/tools/lieppos-prepare.sh <flavor>, with the Infinity X
@@ -23,7 +23,7 @@ case "$FLAVOR" in gapps|personal|semi|vanilla) ;; *)
 esac
 TOP=$(pwd)
 [ -f "$TOP/vendor/lieppos/tools/lieppos-prepare.sh" ] || { echo "run from the Android tree top" >&2; exit 1; }
-INFX=${LIEPPOS_INFX_DIR:-$HOME/UlefoneArmor29LieppOS/lieppos-infx}
+INFX=${LIEPPOS_INFX_DIR:-$TOP/../lieppos-infx}
 if [ -d "$TOP/packages/apps/InfinitySuite" ]; then
     [ -x "$INFX/apply.sh" ] || { echo "Infinity X tree but no lieppos-infx at $INFX" >&2; exit 1; }
     export LIEPPOS_PATCH_OVERRIDES="$INFX/overrides"

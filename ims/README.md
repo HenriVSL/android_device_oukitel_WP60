@@ -1,6 +1,7 @@
 # IMS (VoLTE / VoNR)
 
-Tested on the phone (Android 17, LieppOS slot B, SELinux enforcing, both SIMs:
+Tested on the Ulefone Armor 29 Pro Thermal, from whose tree this comes (on the
+WP60: VoLTE calls and SMS work with Telia FI, one SIM) (Android 17, LieppOS slot B, SELinux enforcing, both SIMs:
 Bite LT 246-02 / carrier id 893 and Telia LT 246-01 / carrier id 892):
 IMS registers over LTE on both SIMs, calls go over IMS (`type:ims`), and the
 VoNR switch works in both directions. An actual VoNR call needs 5G SA coverage
