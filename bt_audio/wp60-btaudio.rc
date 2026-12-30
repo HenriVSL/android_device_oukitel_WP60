@@ -1,0 +1,4 @@
+# Lay Android's Bluetooth output library over the stock one (README.md). If the
+# file is missing, the mount fails and the stock library stays in use.
+on post-fs-data
+    mount none /system_ext/lib64/wp60bt/audio.bluetooth.default.so /vendor/lib64/hw/audio.bluetooth.default.so bind

@@ -1,0 +1,55 @@
+// Bluetooth music output for the stock V14 audio HAL. Android's own
+// audio.bluetooth.default, HIDL part only, built to be loaded by the stock vendor
+// process (VNDK 31): it uses the stock libbluetooth_audio_session.so and
+// libraries with a stable ABI, and links the rest statically. See README.md.
+
+// Only to link against. The stock vendor's library is used on the phone.
+cc_library_shared {
+    name: "libbluetooth_audio_session_wp60_stub",
+    stem: "libbluetooth_audio_session",
+    srcs: ["session/stub.cpp"],
+    system_ext_specific: true,
+    installable: false,
+    compile_multilib: "64",
+    stl: "none",
+}
+
+cc_library_shared {
+    name: "audio.bluetooth.wp60",
+    stem: "audio.bluetooth.default",
+    system_ext_specific: true,
+    relative_install_path: "wp60bt",
+    compile_multilib: "64",
+    srcs: [
+        "audio_bluetooth_hw.cc",
+        "device_port_proxy_hidl.cc",
+        "stream_apis.cc",
+        "utils.cc",
+    ],
+    local_include_dirs: ["session"],
+    header_libs: ["libhardware_headers"],
+    stl: "c++_static",
+    static_libs: [
+        "libaudioutils",
+        "libbase",
+        "libcutils",
+    ],
+    shared_libs: [
+        "android.hardware.bluetooth.audio@2.0",
+        "android.hardware.bluetooth.audio@2.1",
+        "libbluetooth_audio_session_wp60_stub",
+        "libfmq",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-sign-compare",
+        "-Wno-unused-parameter",
+    ],
+    // The session symbols come from the stock library.
+    allow_undefined_symbols: true,
+    ldflags: ["-Wl,--no-as-needed"],
+}

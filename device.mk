@@ -132,3 +132,11 @@ PRODUCT_PRODUCT_PROPERTIES += \
     bluetooth.profile.pan.nap.enabled=true \
     bluetooth.profile.pan.panu.enabled=true \
     bluetooth.profile.pbap.server.enabled=true
+
+# Bluetooth music: the stock output library only knows MediaTek's sessions
+# (bt_audio/README.md).
+PRODUCT_PACKAGES += \
+    audio.bluetooth.wp60
+
+PRODUCT_COPY_FILES += \
+    device/oukitel/WP60/bt_audio/wp60-btaudio.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/wp60-btaudio.rc

@@ -120,7 +120,7 @@ Lock the bootloader only after stock has started normally, or leave it unlocked.
 
 Checked on our phone, version with Google apps: calls, VoLTE, SMS, mobile data
 (4G), Wi-Fi, GPS, fingerprint, face unlock, all four cameras, video, sound, Play
-Store, sleep (about 1 % battery in 13 hours untouched).
+Store, Bluetooth calls and music, sleep (about 1 % battery in 13 hours untouched).
 
 Extras for this phone:
 - Night vision lamp button in the camera app (lens **N**)
@@ -130,7 +130,7 @@ Extras for this phone:
 
 ## Known limits
 
-- Not tested yet: Bluetooth audio, NFC payments and tags, 5G, second SIM, FM radio.
+- Not tested yet: NFC payments and tags, 5G, second SIM, FM radio.
 - The version without Google apps is built from the same source but **untested**.
 - No Play Integrity: banking and payment apps may refuse to run.
 - Always-on display is turned off, because this screen can't show it without

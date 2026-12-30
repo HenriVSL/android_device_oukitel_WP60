@@ -27,6 +27,7 @@ kernel changes are involved.
 | `nightlamp/` | lamp of the night vision camera, for the button in the camera app |
 | `keylayout/`, `overlay-static/` | the programmable side key |
 | `ims/` | VoLTE |
+| `bt_audio/` | Bluetooth music output that works with the stock vendor |
 | `fmradio/` | FM radio (not tested on this phone yet) |
 | `patches/` | changes to other projects, applied by `tools/prepare-tree.sh` |
 | `tools/backup/` | full backup and restore with mtkclient. Make a backup before you unlock |
