@@ -132,7 +132,7 @@ Extras for this phone:
 ## Known limits
 
 - NFC detects cards. NFC payments are not tested.
-- Not tested yet: 5G, second SIM.
+- 5G data (NSA) and two SIMs at once work. Calls on the second SIM and standalone 5G (SA) are not tested.
 - FM radio: plays only static without wired headphones. Oukitel's own app needs them as the antenna; reception with them is not tested yet.
 - The version without Google apps is built from the same source but **untested**.
 - No Play Integrity: banking and payment apps may refuse to run.
