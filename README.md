@@ -34,6 +34,9 @@ kernel changes are involved.
 | `tools/backup/` | full backup and restore with mtkclient. Make a backup before you unlock |
 | `manifests/` | exact source versions of the 2026-12-30 build |
 | `release/` | install guide and scripts |
+| `torch/` | switch for a brighter torch, off by default |
+
+Chips, datasheets and lamp limits: [HARDWARE.md](HARDWARE.md).
 
 ## Building
 
