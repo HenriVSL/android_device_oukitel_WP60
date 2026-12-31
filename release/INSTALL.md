@@ -131,7 +131,8 @@ Extras for this phone:
 
 ## Known limits
 
-- Not tested yet: NFC payments and tags, 5G, second SIM, FM radio.
+- Not tested yet: NFC payments and tags, 5G, second SIM.
+- FM radio: plays only static without wired headphones. Oukitel's own app needs them as the antenna; reception with them is not tested yet.
 - The version without Google apps is built from the same source but **untested**.
 - No Play Integrity: banking and payment apps may refuse to run.
 - Always-on display is turned off, because this screen can't show it without

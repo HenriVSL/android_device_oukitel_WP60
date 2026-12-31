@@ -1,6 +1,11 @@
 # RevampedFMRadio (copied from the Ulefone Armor 29 tree)
 
-WP60: stock driver fmradio_drv_mt6631_6635, chip pinned with ro.fm.chip=0x6631 (device.mk); untested on hardware.
+WP60: stock driver fmradio_drv_mt6631_6635, chip pinned with ro.fm.chip=0x6631 (device.mk).
+Tested 2026-12-31 without headphones: the chip powers up, tunes and plays, but only static. A strong
+local station reads about -104 dBm, the same as an empty channel. The driver's antenna switch (register
+0x61 bit 4) changes, but both inputs read the same across 87.5-108 MHz, so there is probably no built-in
+antenna. The stock app refuses to start without wired headphones (used as the antenna). Measured with the
+USB cable connected; reception with headphones is untested.
 The Armor 29 notes below describe that phone.
 
 In-tree import of **iusmac/RevampedFMRadio**, branch `mtk`, commit

@@ -29,7 +29,7 @@ kernel changes are involved.
 | `keylayout/`, `overlay-static/` | the programmable side key |
 | `ims/` | VoLTE |
 | `bt_audio/` | Bluetooth music output that works with the stock vendor |
-| `fmradio/` | FM radio (not tested on this phone yet) |
+| `fmradio/` | FM radio (only static without wired headphones as the antenna; not tested with them) |
 | `patches/` | changes to other projects, applied by `tools/prepare-tree.sh` |
 | `tools/backup/` | full backup and restore with mtkclient. Make a backup before you unlock |
 | `manifests/` | exact source versions of the 2026-12-30 build |
