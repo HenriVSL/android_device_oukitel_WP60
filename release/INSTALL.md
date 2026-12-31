@@ -120,10 +120,13 @@ Lock the bootloader only after stock has started normally, or leave it unlocked.
 ## What works
 
 Checked on our phone, version with Google apps: calls, VoLTE, SMS, mobile data
-(4G), Wi-Fi, GPS, fingerprint, face unlock, all four cameras, video, sound, Play
-Store, Bluetooth calls and music, sleep (about 1 % battery in 13 hours untouched).
+(4G and 5G), two SIMs at once, Wi-Fi, GPS, NFC (detects cards), fingerprint, face
+unlock, all four cameras, video, sound, Play Store, Bluetooth calls and music, sleep
+(about 1 % battery in 9 to 13 hours untouched).
 
 Extras for this phone:
+- **Brighter torch** switch in Settings > System, off by default. It more than doubles
+  the torch current (350 mA instead of 152 mA), which is above Oukitel's setting.
 - Night vision lamp button in the camera app (lens **N**)
 - Side key actions for short, long and double press (off until you choose them)
 - 12 / 108 MP switch, and truer colours in warm light than stock
@@ -131,9 +134,10 @@ Extras for this phone:
 
 ## Known limits
 
-- NFC detects cards. NFC payments are not tested.
-- 5G data (NSA) and two SIMs at once work. Calls on the second SIM and standalone 5G (SA) are not tested.
-- FM radio: plays only static without wired headphones. Oukitel's own app needs them as the antenna; reception with them is not tested yet.
+- Not tested: NFC payments, calls on the second SIM, standalone 5G (SA).
+- FM radio: only static on our phone. Oukitel's own app uses wired headphones as the
+  antenna. We haven't tested with any; it probably needs plain analog USB-C ones, not
+  an adapter with its own sound chip (DAC).
 - The version without Google apps is built from the same source but **untested**.
 - No Play Integrity: banking and payment apps may refuse to run.
 - Always-on display is turned off, because this screen can't show it without
