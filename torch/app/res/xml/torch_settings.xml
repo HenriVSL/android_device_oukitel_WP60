@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.android.settingslib.widget.MainSwitchPreference
+        android:key="bright"
+        android:persistent="false"
+        android:title="@string/switch_title" />
+    <Preference
+        android:key="info"
+        android:selectable="false"
+        android:summary="@string/info" />
+</PreferenceScreen>

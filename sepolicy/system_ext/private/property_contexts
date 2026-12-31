@@ -1,0 +1,2 @@
+sys.camera.torch_on              u:object_r:wp60_torch_prop:s0 exact bool
+persist.sys.wp60.bright_torch    u:object_r:wp60_torch_prop:s0 exact bool

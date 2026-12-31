@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Brighter torch</string>
+    <string name="summary">Run the torch above the manufacturer\'s level</string>
+    <string name="switch_title">Use brighter torch</string>
+    <string name="info">Runs the torch at about 350 mA instead of the manufacturer\'s 150 mA. It uses more battery and can make the phone warm around the light. The camera flash does not change.</string>
+    <string name="warning_title">Exceed the manufacturer\'s level?</string>
+    <string name="warning">This drives the torch at more than twice the manufacturer\'s default. Long use can heat the light and may shorten its life or damage it.\n\nDo not cover the light while it is on, and turn it off if it gets hot. You use this at your own risk.</string>
+    <string name="warning_accept">Turn on</string>
+</resources>

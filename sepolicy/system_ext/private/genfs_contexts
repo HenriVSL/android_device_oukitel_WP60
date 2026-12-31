@@ -1,0 +1,1 @@
+genfscon sysfs /devices/platform/11db1000.i2c/i2c-6/6-0063/reg u:object_r:sysfs_wp60_torch:s0

@@ -140,3 +140,10 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     device/oukitel/WP60/bt_audio/wp60-btaudio.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/wp60-btaudio.rc
+
+# Brighter torch, off by default (torch/README.md).
+PRODUCT_PACKAGES += \
+    TorchWP60
+
+PRODUCT_COPY_FILES += \
+    device/oukitel/WP60/torch/wp60-torch.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/wp60-torch.rc

@@ -1,0 +1,7 @@
+# Brighter torch (README.md). Off by default: the stock driver's level stays.
+on property:sys.camera.torch_on=1 && property:persist.sys.wp60.bright_torch=1
+    write /sys/devices/platform/11db1000.i2c/i2c-6/6-0063/reg "5 b2"
+
+# Switched off in Settings while the torch is on: back to the stock level.
+on property:sys.camera.torch_on=1 && property:persist.sys.wp60.bright_torch=0
+    write /sys/devices/platform/11db1000.i2c/i2c-6/6-0063/reg "5 4d"

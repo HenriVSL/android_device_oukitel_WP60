@@ -1,0 +1,25 @@
+From: Henri Lavikainen <4943859+HenriVSL@users.noreply.github.com>
+Subject: [PATCH] cameraservice: publish the torch state as a property
+
+Set sys.camera.torch_on to 1 when a torch goes on and to 0 when it goes off,
+so that init scripts can react. The WP60 uses it to raise the torch current
+(torch/ in the device tree).
+
+diff --git a/services/camera/libcameraservice/CameraService.cpp b/services/camera/libcameraservice/CameraService.cpp
+index cc7dab4..dda464e 100644
+--- a/services/camera/libcameraservice/CameraService.cpp
++++ b/services/camera/libcameraservice/CameraService.cpp
+@@ -728,6 +728,13 @@ void CameraService::onTorchStatusChangedLocked(const std::string& cameraId,
+         return;
+     }
+ 
++    // Lets the device's init scripts react to the torch, for example to raise its current.
++    if (newStatus == TorchModeStatus::AVAILABLE_ON) {
++        property_set("sys.camera.torch_on", "1");
++    } else if (status == TorchModeStatus::AVAILABLE_ON) {
++        property_set("sys.camera.torch_on", "0");
++    }
++
+     {
+         // Update battery life logging for flashlight
+         Mutex::Autolock al(mTorchUidMapMutex);

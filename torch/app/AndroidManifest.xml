@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > System > Brighter torch (../README.md). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lieppos.wp60.torch">
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/title"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SubSettingsBase.Expressive">
+        <activity
+            android:name=".TorchSettingsActivity"
+            android:exported="true"
+            android:label="@string/title">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+            </intent-filter>
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.system" />
+            <meta-data
+                android:name="com.android.settings.icon"
+                android:resource="@drawable/ic_torch" />
+            <meta-data
+                android:name="com.android.settings.icon_tintable"
+                android:value="true" />
+            <meta-data
+                android:name="com.android.settings.summary"
+                android:resource="@string/summary" />
+        </activity>
+    </application>
+</manifest>

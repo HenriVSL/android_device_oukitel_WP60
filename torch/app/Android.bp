@@ -1,0 +1,12 @@
+android_app {
+    name: "TorchWP60",
+    system_ext_specific: true,
+    // Runs as platform_app, which wp60_torch.te lets set the property.
+    certificate: "platform",
+    platform_apis: true,
+    srcs: ["src/**/*.java"],
+    static_libs: ["org.lineageos.settings.resources"],
+    optimize: {
+        proguard_flags_files: ["proguard.flags"],
+    },
+}

@@ -1,0 +1,8 @@
+# torch/: the camera service publishes the torch state, the settings page
+# (TorchWP60, platform_app) holds the user's choice, init sets the current.
+system_internal_prop(wp60_torch_prop)
+set_prop(cameraserver, wp60_torch_prop)
+set_prop(platform_app, wp60_torch_prop)
+
+type sysfs_wp60_torch, fs_type, sysfs_type;
+allow init sysfs_wp60_torch:file w_file_perms;
