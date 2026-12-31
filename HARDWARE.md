@@ -33,7 +33,7 @@ not fitted.
 | Sensortek STK3A5x | light and proximity sensor | confirmed | exact version unknown |
 | Awinic AW883xx (I2C 0x34) | speaker amplifier | listed; Awinic's audio code runs | exact version unknown |
 | Richtek RT5512 (I2C 0x5c) | speaker amplifier | listed | probably a second source for the Awinic part |
-| SLM `slmnfc` (I2C 0x28) | NFC | listed | NFC is not tested yet |
+| SLM `slmnfc` (I2C 0x28) | NFC | listed | detects cards |
 | FocalTech | fingerprint sensor | confirmed | exact version unknown |
 
 ## AW36515: lamp channels and limits
