@@ -1,7 +1,8 @@
-# LieppOS 24.0 + Infinity X for the Oukitel WP60
+# LineageOS 24.0 + Infinity X for the Oukitel WP60 (unofficial)
 
 LineageOS 24.0 (Android 17) with Project Infinity X features. **Test build:** for
-people who can recover their own phone. You do this at your own risk.
+people who can recover their own phone. You do this at your own risk. Neither
+LineageOS nor Project Infinity X made or supports this build.
 
 **Tested only from Linux, on one phone (WP60 EEA, 8 GB / 256 GB).** The Windows
 steps below have not been tried by us.

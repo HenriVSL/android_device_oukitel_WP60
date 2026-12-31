@@ -1,5 +1,5 @@
 @echo off
-rem Install or update LieppOS on the Oukitel WP60. NOT TESTED on Windows by us.
+rem Install or update LineageOS + Infinity X (unofficial) on the Oukitel WP60. NOT TESTED on Windows by us.
 rem   install.bat           first install: ERASES everything on the phone
 rem   install.bat update    update of the same version (gapps or vanilla), keeps data
 setlocal enabledelayedexpansion

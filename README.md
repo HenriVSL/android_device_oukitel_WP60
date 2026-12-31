@@ -1,7 +1,8 @@
 # Oukitel WP60
 
-LineageOS 24.0 (Android 17) device tree for the **Oukitel WP60**, built as LieppOS
-with [Project Infinity X features](https://github.com/HenriVSL/lieppos-infx).
+**LineageOS 24.0 + Infinity X for the Oukitel WP60 (unofficial).** Android 17 device
+tree, built with [Project Infinity X features](https://github.com/HenriVSL/lieppos-infx).
+Neither LineageOS nor Project Infinity X made or supports this build.
 
 **Want to install it?** Read **[release/INSTALL.md](release/INSTALL.md)** and use the
 files under Releases. It is a test build, tried on one phone, from Linux only.
@@ -70,4 +71,7 @@ three stock `vbmeta` files with verification turned off (flags 3 at offset 120).
 ## Credits
 
 LineageOS, Project Infinity X, MindTheGapps, and the people behind the community
-MediaTek ImsService and RevampedFMRadio.
+MediaTek ImsService and RevampedFMRadio. The flavor setup (with or without Google
+apps), some patches and build tools come from
+[LieppOS](https://github.com/LieppOS/android_vendor_lieppos), which is why
+`lieppos` appears in some names here.

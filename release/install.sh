@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install or update LieppOS on the Oukitel WP60. Phone in the bootloader, USB cable in.
+# Install or update LineageOS + Infinity X (unofficial) on the Oukitel WP60. Phone in the bootloader, USB cable in.
 #   ./install.sh           first install: ERASES everything on the phone
 #   ./install.sh update    update of the same version (gapps or vanilla), keeps data
 cd "$(dirname "$0")" || exit 1
